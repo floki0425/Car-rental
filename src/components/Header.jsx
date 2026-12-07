@@ -10,10 +10,10 @@ const navItems = [
   { to: '/#destinations', hash: '#destinations', label: 'Car Types', type: 'anchor' },
   { to: '/requirements', label: 'Requirements', type: 'route' },
   { to: '/about', label: 'About', type: 'route' },
-  { to: '/#concierge', hash: '#concierge', label: 'Contact', type: 'anchor' },
+  { to: '/contact', label: 'Contact', type: 'route' },
 ]
 
-const sectionHashes = ['#destinations', '#concierge']
+const sectionHashes = ['#destinations']
 
 function CalendarIcon() {
   return (

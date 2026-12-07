@@ -1,4 +1,3 @@
-import { getWhatsAppUrl } from '../lib/contact'
 import { useSiteContent } from '../lib/siteContent'
 
 function Footer() {
@@ -36,7 +35,13 @@ function Footer() {
               <a href="/#why" className="transition hover:text-white">Why Hoppins</a>
             </li>
             <li>
-              <a href={getWhatsAppUrl('', home.whatsAppNumber)} target="_blank" rel="noreferrer" className="transition hover:text-white">Contact</a>
+              <a href="/contact" className="transition hover:text-white">Contact</a>
+            </li>
+            <li>
+              <a href="/terms" className="transition hover:text-white">Rental Terms</a>
+            </li>
+            <li>
+              <a href="/privacy" className="transition hover:text-white">Privacy</a>
             </li>
           </ul>
         </nav>

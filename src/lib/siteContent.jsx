@@ -13,7 +13,7 @@ const carQuery = `*[_type == "car" && !(_id in path("drafts.**")) && isListed !=
   "image_url": mainImage.asset->url, "gallery": gallery[].asset->url,
   overview, features, requirements, rates
 }`
-const homeQuery = `*[_type == "homePage" && !(_id in path("drafts.**"))][0] {
+const homeQuery = `*[_id == "homePage"][0] {
   heroEyebrow, heroTitle, heroText, heroHighlights, servicesTitle, servicesText,
   whyTitle, whyText, testimonialsTitle, faqTitle, faqText, ctaTitle, ctaText,
   footerDescription, conciergeStandards, "heroImage": heroImage.asset->url,

@@ -15,5 +15,9 @@ export default defineConfig({
       S.documentTypeListItem('car').title('Cars'),
     ]),
   })],
-  schema: { types: schemaTypes },
+  schema: {
+    types: schemaTypes,
+    // The homepage is a single fixed document; editors open it from the list, never create another.
+    templates: (templates) => templates.filter((template) => template.schemaType !== 'homePage'),
+  },
 })

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import BookingDateCalendar from '../components/BookingDateCalendar'
 import { useSiteContent } from '../lib/siteContent'
 import {
@@ -499,6 +499,10 @@ function BookingPage() {
             >
               {submitting ? 'Submitting...' : 'Submit Booking Inquiry'}
             </button>
+            <p className="mt-4 text-center text-xs leading-5 text-gray-500">
+              By sending this inquiry, you agree to our <Link to="/terms" className="underline">Rental Terms</Link> and
+              acknowledge our <Link to="/privacy" className="underline">Privacy Policy</Link>.
+            </p>
           </form>
 
           <aside className="space-y-5 lg:sticky lg:top-28 lg:self-start">
