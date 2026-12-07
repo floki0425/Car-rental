@@ -5,7 +5,7 @@ import { schemaTypes } from './schemaTypes/index.js'
 export default defineConfig({
   name: 'hoppins',
   title: 'Hoppins Website',
-  projectId: process.env.SANITY_STUDIO_PROJECT_ID || 'replace-me',
+  projectId: process.env.SANITY_STUDIO_PROJECT_ID || 'fujp6y2s',
   dataset: process.env.SANITY_STUDIO_DATASET || 'production',
   plugins: [structureTool({
     structure: (S) => S.list().title('Website content').items([
