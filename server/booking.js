@@ -1,8 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
 
-const projectId = process.env.SANITY_PROJECT_ID
-const dataset = process.env.SANITY_DATASET || 'production'
-
 export const getManilaToday = () => {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -17,14 +14,17 @@ export const isValidDate = (value) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
-export const getDatabase = () => {
-  const url = process.env.SUPABASE_URL
-  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+// `env` holds the Cloudflare Worker's variables and secrets.
+export const getDatabase = (env) => {
+  const url = env.SUPABASE_URL
+  const key = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) throw new Error('Booking availability is not configured')
   return createClient(url, key, { auth: { persistSession: false } })
 }
 
-export async function getPublishedCar(slug) {
+export async function getPublishedCar(env, slug) {
+  const projectId = env.SANITY_PROJECT_ID
+  const dataset = env.SANITY_DATASET || 'production'
   if (!projectId) throw new Error('Sanity is not configured')
   if (!/^[a-z0-9-]+$/.test(slug)) return null
   const url = new URL(`https://${projectId}.api.sanity.io/v2025-02-19/data/query/${dataset}`)
@@ -34,8 +34,8 @@ export async function getPublishedCar(slug) {
   return (await response.json()).result
 }
 
-export async function getReservations(carSlug, pickupDate, returnDate) {
-  const database = getDatabase()
+export async function getReservations(env, carSlug, pickupDate, returnDate) {
+  const database = getDatabase(env)
   const reservations = []
   const pageSize = 500
   for (let offset = 0; ; offset += pageSize) {

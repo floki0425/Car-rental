@@ -1,6 +1,6 @@
 # Hoppins Car Rental
 
-React + Vite customer site, Sanity Studio for editable content, Supabase for confirmed vehicle reservations, and a Vercel Function that emails inquiries to the owner through Resend.
+React + Vite customer site, Sanity Studio for editable content, Supabase for confirmed vehicle reservations, and a Cloudflare Worker that serves the site and emails inquiries to the owner through Resend.
 
 ## Local setup
 
@@ -10,7 +10,7 @@ Copy-Item .env.example .env.local
 npm.cmd run dev
 ```
 
-The Vite server previews the customer interface. The `/api` booking endpoints run on Vercel; use `npx vercel dev` after linking a Vercel project to test the full flow locally.
+The Vite server previews the customer interface only. The `/api` booking endpoints run in the Cloudflare Worker (`worker.js`). To test the full flow locally, put the server secrets in a `.dev.vars` file (same names as below, one `NAME=value` per line) and run `npm.cmd run preview:worker`.
 
 ## Sanity Studio
 
@@ -28,7 +28,7 @@ To import the three existing cars, their images, and homepage content once, set 
 
 ## Booking availability
 
-Apply `supabase/migrations/20261206010000_confirmed_reservations.sql` to the Supabase project. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the private `/booking-admin` page. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` as **server-only** Vercel environment variables for availability checks. Never prefix the secret key with `VITE_`.
+Apply `supabase/migrations/20261206010000_confirmed_reservations.sql` to the Supabase project. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the private `/booking-admin` page. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` as **server-only** Cloudflare secrets for availability checks (`npx wrangler secret put SUPABASE_URL`, and the same for the key). Never prefix the secret key with `VITE_`.
 
 Create the owner account in Supabase Auth. Then add its user ID to `public.booking_staff` using the Supabase SQL editor:
 
@@ -40,7 +40,19 @@ The owner signs in at `/booking-admin` to confirm reservations. Confirmed dates 
 
 ## Email inquiries
 
-Set `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` (a verified sender), and `BOOKING_NOTIFICATION_EMAIL` (the owner's Gmail address) as server-only Vercel environment variables. The booking form posts to `/api/inquiry`; the function rechecks published car pricing and confirmed reservations, then emails the inquiry to Gmail with the customer's address as Reply-To. The form displays a WhatsApp alternative if email delivery fails.
+Set `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` (a verified sender), and `BOOKING_NOTIFICATION_EMAIL` (the owner's Gmail address) as Cloudflare secrets with `npx wrangler secret put <NAME>`. The booking form posts to `/api/inquiry`; the Worker rechecks published car pricing and confirmed reservations, then emails the inquiry to Gmail with the customer's address as Reply-To. The form displays a WhatsApp alternative if email delivery fails.
+
+## Deploy (Cloudflare)
+
+The site is a Cloudflare Worker named `hoppins` (see `wrangler.jsonc`). It serves the built `dist/` folder and handles `/api/availability` and `/api/inquiry`. The Sanity project ID is set in `wrangler.jsonc`; secrets are set with `npx wrangler secret put <NAME>`.
+
+`VITE_` variables are baked in at build time, so keep them in `.env.local` on the machine that deploys. Then run:
+
+```powershell
+npm.cmd run deploy
+```
+
+After adding a custom domain in the Cloudflare dashboard, add it to the Sanity project's CORS origins and replace `example.com` in `index.html`.
 
 ## Checks
 

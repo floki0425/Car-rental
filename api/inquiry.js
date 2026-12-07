@@ -4,7 +4,7 @@ import { getDatabase, getManilaToday, getPublishedCar, isValidDate, json } from 
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export async function POST(request) {
+export async function POST(request, env) {
   try {
     const body = await request.json()
     if (body.website) return json({ ok: true })
@@ -45,9 +45,9 @@ export async function POST(request) {
       return json({ error: 'The rental dates do not match the selected duration.' }, 400)
     }
 
-    const car = await getPublishedCar(carSlug)
+    const car = await getPublishedCar(env, carSlug)
     if (!car) return json({ error: 'This car is no longer available.' }, 404)
-    const blocks = await getDatabase().from('confirmed_reservations')
+    const blocks = await getDatabase(env).from('confirmed_reservations')
       .select('id').eq('status', 'confirmed').eq('car_slug', carSlug)
       .lte('pickup_date', returnDate).gte('return_date', pickupDate).limit(1)
     if (blocks.error) throw blocks.error
@@ -62,9 +62,9 @@ export async function POST(request) {
     const estimatedTotal = tripEstimate?.total ?? estimate.total
     if (!Number.isFinite(estimatedTotal) || estimatedTotal <= 0) return json({ error: 'A rate is not available for this trip.' }, 400)
 
-    const apiKey = process.env.RESEND_API_KEY
-    const from = process.env.CONTACT_FROM_EMAIL
-    const to = process.env.BOOKING_NOTIFICATION_EMAIL
+    const apiKey = env.RESEND_API_KEY
+    const from = env.CONTACT_FROM_EMAIL
+    const to = env.BOOKING_NOTIFICATION_EMAIL
     if (!apiKey || !from || !to) throw new Error('Booking email is not configured')
 
     const emailBody = [
