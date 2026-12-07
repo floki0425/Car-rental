@@ -4,15 +4,21 @@ import Footer from './components/Footer'
 import WhatsAppButton from './components/WhatsAppButton'
 import ScrollToTop from './components/ScrollToTop'
 import TrackingProvider from './components/TrackingProvider'
+import { SiteContentProvider } from './lib/siteContent'
 
 import LandingPage from './pages/LandingPage'
 import CarsPage from './pages/CarsPage'
 import CarDetailsPage from './pages/CarDetailsPage'
 import BookingPage from './pages/BookingPage'
 import ThankYouPage from './pages/ThankYouPage'
+import BookingAdminPage from './pages/BookingAdminPage'
+import RequirementsPage from './pages/RequirementsPage'
+import AboutPage from './pages/AboutPage'
+import ServicesPage from './pages/ServicesPage'
 
 function App() {
   return (
+    <SiteContentProvider>
     <div className="min-h-screen bg-gray-50 text-gray-950">
       <ScrollToTop />
       <TrackingProvider />
@@ -22,13 +28,18 @@ function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/cars" element={<CarsPage />} />
           <Route path="/cars/:id" element={<CarDetailsPage />} />
+          <Route path="/requirements" element={<RequirementsPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/services" element={<ServicesPage />} />
           <Route path="/booking/:carId" element={<BookingPage />} />
           <Route path="/thank-you" element={<ThankYouPage />} />
+          <Route path="/booking-admin" element={<BookingAdminPage />} />
         </Routes>
       </main>
       <Footer />
       <WhatsAppButton />
     </div>
+    </SiteContentProvider>
   )
 }
 

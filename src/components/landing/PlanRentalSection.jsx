@@ -9,7 +9,7 @@ import {
   normalizePickupLocation,
   normalizeRentalDuration,
 } from '../../lib/pricing'
-import { cleanTripDetails, getTripDetailsSearch } from '../../lib/utils'
+import { cleanTripDetails, getTodayInManila, getTripDetailsSearch } from '../../lib/utils'
 import LandingIcon from './LandingIcon'
 
 const pickupTimes = [
@@ -36,7 +36,8 @@ const formatLocalDate = (date) => {
 }
 
 const getLocalDateString = (daysToAdd = 0) => {
-  const date = new Date()
+  const [year, month, day] = getTodayInManila().split('-').map(Number)
+  const date = new Date(year, month - 1, day)
   date.setDate(date.getDate() + daysToAdd)
 
   return formatLocalDate(date)
@@ -175,12 +176,42 @@ const getCalendarDays = (monthDate) => {
   })
 }
 
-function ModalLayer({ children }) {
+function ModalLayer({ children, onCancel, labelledBy, className = '' }) {
+  const dialogRef = useRef(null)
+  const onCancelRef = useRef(onCancel)
+
+  useEffect(() => {
+    onCancelRef.current = onCancel
+  }, [onCancel])
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return undefined
+
+    const handleClose = () => onCancelRef.current()
+    dialog.addEventListener('close', handleClose)
+    if (!dialog.open) dialog.showModal()
+
+    return () => {
+      dialog.removeEventListener('close', handleClose)
+    }
+  }, [])
+
   if (typeof document === 'undefined') {
     return children
   }
 
-  return createPortal(children, document.body)
+  return createPortal(
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={labelledBy}
+      closedby="any"
+      className={`m-auto max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-0 bg-white p-0 shadow-2xl ${className}`}
+    >
+      {children}
+    </dialog>,
+    document.body,
+  )
 }
 
 function FieldChevron() {
@@ -200,21 +231,21 @@ function FieldChevron() {
   )
 }
 
-function PickupDateField({ value, onOpen }) {
+function PickupDateField({ value, pickupTime, onOpen }) {
   return (
     <label className="grid gap-3">
-      <span className="text-[0.64rem] font-black uppercase tracking-[0.28em] text-gray-500">
+      <span className="text-xs font-semibold text-slate-600">
         Pick-up Date
       </span>
 
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-14 items-center gap-3 rounded-md border border-white/60 bg-white/75 px-5 text-left shadow-[0_14px_35px_rgba(0,0,0,0.08)] backdrop-blur-xl transition hover:border-gray-400 focus:outline-none focus:ring-4 focus:ring-gray-300"
+        className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 text-left transition-colors hover:border-slate-400 focus-visible:outline-[var(--brand-accent)]"
       >
         <LandingIcon name="calendar" className="h-5 w-5 shrink-0 text-gray-700" />
         <span className="min-w-0 flex-1 text-sm font-semibold text-gray-900">
-          {formatDateLabel(value)}
+          {formatDateLabel(value)} · {formatTimeLabel(pickupTime)}
         </span>
         <FieldChevron />
       </button>
@@ -224,21 +255,21 @@ function PickupDateField({ value, onOpen }) {
   )
 }
 
-function ReturnDateField({ value, onOpen }) {
+function ReturnDateField({ value, durationDays, addHalfDay, onOpen }) {
   return (
     <label className="grid gap-3">
-      <span className="text-[0.64rem] font-black uppercase tracking-[0.28em] text-gray-500">
-        Drop-off Date
+      <span className="text-xs font-semibold text-slate-600">
+        Rental Duration
       </span>
 
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-14 items-center gap-3 rounded-md border border-white/60 bg-white/75 px-5 text-left shadow-[0_14px_35px_rgba(0,0,0,0.08)] backdrop-blur-xl transition hover:border-gray-400 focus:outline-none focus:ring-4 focus:ring-gray-300"
+        className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 text-left transition-colors hover:border-slate-400 focus-visible:outline-[var(--brand-accent)]"
       >
         <LandingIcon name="calendar" className="h-5 w-5 shrink-0 text-gray-700" />
         <span className="min-w-0 flex-1 text-sm font-semibold text-gray-900">
-          {formatDateLabel(value)}
+          {durationDays} {durationDays === 1 ? 'day' : 'days'}{addHalfDay ? ' + 12 hours' : ''}
         </span>
         <FieldChevron />
       </button>
@@ -251,11 +282,11 @@ function ReturnDateField({ value, onOpen }) {
 function PickupLocationField({ value, onChange }) {
   return (
     <label className="grid gap-3">
-      <span className="text-[0.64rem] font-black uppercase tracking-[0.28em] text-gray-500">
+      <span className="text-xs font-semibold text-slate-600">
         Pick-up Location
       </span>
 
-      <span className="flex h-14 items-center gap-3 rounded-md border border-white/60 bg-white/75 px-5 shadow-[0_14px_35px_rgba(0,0,0,0.08)] backdrop-blur-xl transition focus-within:border-black focus-within:ring-4 focus-within:ring-gray-300">
+      <span className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 transition-colors focus-within:border-orange-600 focus-within:ring-2 focus-within:ring-orange-200">
         <LandingIcon name="location" className="h-5 w-5 shrink-0 text-gray-700" />
 
         <select
@@ -383,6 +414,12 @@ function PickupDatePicker({
   visibleMonth,
 }) {
   const calendarDays = useMemo(() => getCalendarDays(visibleMonth), [visibleMonth])
+  const today = getLocalDateString()
+  const currentMonth = parseLocalDateString(today)
+  const isPreviousMonthDisabled =
+    visibleMonth.getFullYear() < currentMonth.getFullYear() ||
+    (visibleMonth.getFullYear() === currentMonth.getFullYear() &&
+      visibleMonth.getMonth() <= currentMonth.getMonth())
   const monthLabel = new Intl.DateTimeFormat('en-US', {
     month: 'long',
     year: 'numeric',
@@ -405,29 +442,18 @@ function PickupDatePicker({
   }
 
   return (
-    <ModalLayer>
-      <div
-        className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/60 px-4 py-6 backdrop-blur-sm"
-        onMouseDown={onCancel}
-      >
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pickup-date-picker-title"
-          className="relative z-[10000] max-h-[85vh] w-full max-w-4xl overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-2xl"
-          onMouseDown={(event) => event.stopPropagation()}
-        >
+    <ModalLayer onCancel={onCancel} labelledBy="pickup-date-picker-title" className="max-w-4xl">
           <div className="grid grid-cols-1 md:grid-cols-[1.15fr_0.85fr]">
             <div className="border-b border-gray-200 p-4 sm:p-5 md:border-r md:border-b-0">
               <div className="rounded-lg bg-gray-900 px-4 py-3 text-white">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p
+                    <h1
                       id="pickup-date-picker-title"
                       className="text-lg font-black tracking-tight"
                     >
                       Select Pickup Date
-                    </p>
+                    </h1>
                     <p className="mt-1 text-xs font-bold uppercase tracking-[0.18em] text-gray-300">
                       {selectedYear}
                     </p>
@@ -435,6 +461,7 @@ function PickupDatePicker({
                   <button
                     type="button"
                     onClick={onCancel}
+                    autoFocus
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/20 text-base font-black text-white transition hover:bg-white hover:text-gray-900"
                     aria-label="Close pickup date picker"
                   >
@@ -451,7 +478,8 @@ function PickupDatePicker({
                 <button
                   type="button"
                   onClick={() => changeMonth(-1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-700 transition hover:bg-gray-100"
+                  disabled={isPreviousMonthDisabled}
+                  className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Show previous month"
                 >
                   <span aria-hidden="true">&lt;</span>
@@ -480,19 +508,22 @@ function PickupDatePicker({
                   const dateString = formatLocalDate(date)
                   const isCurrentMonth = date.getMonth() === visibleMonth.getMonth()
                   const isSelected = dateString === draftDate
+                  const isPastDate = dateString < today
 
                   return (
                     <button
                       key={dateString}
                       type="button"
+                      disabled={isPastDate}
                       onClick={() => onSelectDate(dateString)}
                       className={[
-                        'flex aspect-square items-center justify-center rounded-md border border-gray-100 text-xs font-bold transition sm:text-sm',
+                        'flex aspect-square items-center justify-center rounded-md border border-gray-100 text-xs font-bold transition sm:text-sm disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-300',
                         isSelected
                           ? 'bg-gray-900 text-white'
                           : 'bg-white text-gray-700 hover:bg-gray-100',
                         !isCurrentMonth && !isSelected ? 'text-gray-300' : '',
                       ].join(' ')}
+                      aria-label={new Intl.DateTimeFormat('en-US', { dateStyle: 'full' }).format(date)}
                     >
                       {date.getDate()}
                     </button>
@@ -527,8 +558,6 @@ function PickupDatePicker({
               </div>
             </div>
           </div>
-        </div>
-      </div>
     </ModalLayer>
   )
 }
@@ -573,27 +602,16 @@ function DurationPicker({
   }
 
   return (
-    <ModalLayer>
-      <div
-        className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/60 px-4 py-6 backdrop-blur-sm"
-        onMouseDown={onCancel}
-      >
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="duration-picker-title"
-          className="relative z-[10000] max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-2xl"
-          onMouseDown={(event) => event.stopPropagation()}
-        >
+    <ModalLayer onCancel={onCancel} labelledBy="duration-picker-title" className="max-w-2xl">
         <div className="border-b border-gray-200 px-5 py-4">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p
+              <h1
                 id="duration-picker-title"
                 className="text-lg font-black tracking-tight text-gray-900"
               >
                 Set Duration
-              </p>
+              </h1>
               <p className="mt-1 text-sm leading-6 text-gray-500">
                 Please set how many days would you like to rent the vehicle?
               </p>
@@ -601,6 +619,7 @@ function DurationPicker({
             <button
               type="button"
               onClick={onCancel}
+              autoFocus
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-gray-200 text-lg font-black text-gray-700 transition hover:bg-gray-100"
               aria-label="Close duration picker"
             >
@@ -711,8 +730,6 @@ function DurationPicker({
             </button>
           </div>
         </div>
-      </div>
-    </div>
     </ModalLayer>
   )
 }
@@ -724,7 +741,7 @@ function PlanRentalSection({ tripDetails, setTripDetails }) {
   const [draftPickupDate, setDraftPickupDate] = useState('')
   const [draftDurationDays, setDraftDurationDays] = useState(1)
   const [addHalfDay, setAddHalfDay] = useState(false)
-  const [pickupTime, setPickupTime] = useState('09:00')
+  const [pickupTime, setPickupTime] = useState(() => tripDetails?.pickup_time || '09:00')
   const [draftPickupTime, setDraftPickupTime] = useState('09:00')
   const [visibleMonth, setVisibleMonth] = useState(() =>
     parseLocalDateString(getLocalDateString(0)),
@@ -732,9 +749,13 @@ function PlanRentalSection({ tripDetails, setTripDetails }) {
 
   const effectiveTripDetails = useMemo(() => {
     const details = tripDetails || {}
-    const pickupDate = hasTripDetail(details, 'pickup_date') && details.pickup_date
+    const requestedPickupDate = hasTripDetail(details, 'pickup_date') && details.pickup_date
       ? details.pickup_date
       : getLocalDateString(0)
+    const pickupDate =
+      requestedPickupDate < getLocalDateString(0)
+        ? getLocalDateString(0)
+        : requestedPickupDate
     const pickupLocation = normalizePickupLocation(
       hasTripDetail(details, 'pickup_location')
         ? details.pickup_location
@@ -774,12 +795,22 @@ function PlanRentalSection({ tripDetails, setTripDetails }) {
     }
   }, [tripDetails])
 
-  const cleanDetails = useMemo(() => cleanTripDetails(effectiveTripDetails), [effectiveTripDetails])
-  const tripSearch = useMemo(() => getTripDetailsSearch(effectiveTripDetails), [effectiveTripDetails])
+  const cleanDetails = useMemo(
+    () => cleanTripDetails({ ...effectiveTripDetails, pickup_time: pickupTime }),
+    [effectiveTripDetails, pickupTime],
+  )
+  const tripSearch = useMemo(
+    () => getTripDetailsSearch({ ...effectiveTripDetails, pickup_time: pickupTime }),
+    [effectiveTripDetails, pickupTime],
+  )
   const tripState = useMemo(() => ({ tripDetails: cleanDetails }), [cleanDetails])
 
   const openPickupPicker = () => {
-    const pickupDate = effectiveTripDetails.pickup_date || getLocalDateString(0)
+    const requestedPickupDate = effectiveTripDetails.pickup_date || getLocalDateString(0)
+    const pickupDate =
+      requestedPickupDate < getLocalDateString(0)
+        ? getLocalDateString(0)
+        : requestedPickupDate
 
     setIsReturnPickerOpen(false)
     setDraftPickupDate(pickupDate)
@@ -807,7 +838,11 @@ function PlanRentalSection({ tripDetails, setTripDetails }) {
   }
 
   const confirmPickupDate = () => {
-    const pickupDate = draftPickupDate || getLocalDateString(0)
+    const requestedPickupDate = draftPickupDate || getLocalDateString(0)
+    const pickupDate =
+      requestedPickupDate < getLocalDateString(0)
+        ? getLocalDateString(0)
+        : requestedPickupDate
     const minimumReturnDate = getLocalDateAfter(pickupDate, 1)
 
     setTripDetails((prev) => {
@@ -842,6 +877,7 @@ function PlanRentalSection({ tripDetails, setTripDetails }) {
         ...currentDetails,
         pickup_location: pickupLocation,
         pickup_date: pickupDate,
+        pickup_time: draftPickupTime,
         rental_duration: rentalDuration,
         duration_days: durationDays,
         add_half_day: safeAddHalfDay,
@@ -947,7 +983,7 @@ function PlanRentalSection({ tripDetails, setTripDetails }) {
       id="plan-rental"
       className="relative z-20 w-full scroll-mt-28 px-0 py-0 text-gray-900"
     >
-      <div className="mx-auto w-full max-w-6xl rounded-lg border border-white/60 bg-white/70 px-5 py-6 shadow-[0_24px_80px_rgba(0,0,0,0.20)] backdrop-blur-xl sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl rounded-[24px] bg-white px-5 py-6 shadow-[0_18px_50px_rgba(5,13,31,0.16)] sm:px-7 sm:py-7 lg:px-8">
         <form
           onSubmit={handleTripSearch}
           className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end lg:justify-center"
@@ -959,20 +995,23 @@ function PlanRentalSection({ tripDetails, setTripDetails }) {
 
           <PickupDateField
             value={effectiveTripDetails.pickup_date}
+            pickupTime={pickupTime}
             onOpen={openPickupPicker}
           />
 
           <ReturnDateField
             value={effectiveTripDetails.return_date}
+            durationDays={effectiveTripDetails.duration_days}
+            addHalfDay={effectiveTripDetails.add_half_day}
             onOpen={openReturnPicker}
           />
 
           <button
             type="submit"
-            className="inline-flex h-full min-h-[70px] w-full items-center justify-center gap-2.5 rounded-md bg-black px-8 text-sm font-black uppercase tracking-wide text-white shadow-[0_18px_35px_rgba(0,0,0,0.18)] transition hover:-translate-y-0.5 hover:bg-gray-800 hover:text-white focus:outline-none focus:ring-4 focus:ring-gray-300 md:col-span-2 lg:col-span-1 lg:w-auto lg:min-w-[170px]"
+            className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-[var(--brand-accent)] px-7 text-sm font-bold text-[var(--brand-dark)] transition-colors hover:bg-orange-300 md:col-span-2 lg:col-span-1 lg:w-auto lg:min-w-[170px]"
           >
             <LandingIcon name="search" className="h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap">Search Cars</span>
+            <span className="whitespace-nowrap">Explore Cars</span>
           </button>
         </form>
       </div>

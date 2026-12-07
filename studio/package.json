@@ -1,0 +1,18 @@
+{
+  "name": "hoppins-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build",
+    "deploy": "sanity deploy",
+    "seed": "node scripts/seed-content.js"
+  },
+  "dependencies": {
+    "@sanity/client": "^8.18.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "sanity": "^6.27.0",
+    "styled-components": "^6.7.0"
+  }
+}

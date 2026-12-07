@@ -7,9 +7,22 @@
 
 export const cx = (...classes) => classes.filter(Boolean).join(' ')
 
+export const getTodayInManila = () => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
+
+  return `${values.year}-${values.month}-${values.day}`
+}
+
 export const tripDetailFields = [
   'pickup_location',
   'pickup_date',
+  'pickup_time',
   'return_date',
   'rental_duration',
   'duration_days',
@@ -40,6 +53,7 @@ export const getTripDetailsFromSearch = (search = '') => {
   return cleanTripDetails({
     pickup_location: params.get('pickup_location'),
     pickup_date: params.get('pickup_date'),
+    pickup_time: params.get('pickup_time'),
     return_date: params.get('return_date'),
     rental_duration: params.get('rental_duration'),
     duration_days: params.get('duration_days'),

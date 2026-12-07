@@ -1,15 +1,15 @@
-import bydEmaxImage from './byd-emax.png'
-import bydEmaxInside1 from './byd-emax-inside-1.png'
-import bydEmaxInside2 from './byd-emax-inside-2.png'
-import bydEmaxInside3 from './byd-emax-inside-3.png'
-import sealion6Image from './SEALION-6.png'
-import sealion6Inside1 from './Sealion-6-inside-1.png'
-import sealion6Inside2 from './sealion-6-inside-2.png'
-import sealion6Inside3 from './Sealion-6-inside-3.png'
-import xpanderImage from './xpander.png'
-import xpanderInside1 from './xpander-inside-1.png'
-import xpanderInside2 from './xpander-inside-2.png'
-import xpanderInside3 from './xpander-inside-3.png'
+import bydEmaxImage from './byd-emax.webp'
+import bydEmaxInside1 from './byd-emax-inside-1.webp'
+import bydEmaxInside2 from './byd-emax-inside-2.webp'
+import bydEmaxInside3 from './byd-emax-inside-3.webp'
+import sealion6Image from './SEALION-6.webp'
+import sealion6Inside1 from './Sealion-6-inside-1.webp'
+import sealion6Inside2 from './sealion-6-inside-2.webp'
+import sealion6Inside3 from './Sealion-6-inside-3.webp'
+import xpanderImage from './xpander.webp'
+import xpanderInside1 from './xpander-inside-1.webp'
+import xpanderInside2 from './xpander-inside-2.webp'
+import xpanderInside3 from './xpander-inside-3.webp'
 
 const carsData = [
   {
@@ -24,7 +24,7 @@ const carsData = [
     price_per_day: 3200,
     image_url: bydEmaxImage,
     gallery: [bydEmaxInside1, bydEmaxInside2, bydEmaxInside3],
-    overview: 'Comfortable electric MPV ideal for family trips, airport transfers, and eco-friendly city travel.',
+    overview: 'Comfortable electric MPV ideal for family trips, airport pickups, and eco-friendly city travel.',
     features: ['100% Electric', 'Automatic', 'Cold AC'],
     requirements: ['Valid ID', 'Driver License', 'Security Deposit'],
     is_available: true,

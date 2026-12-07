@@ -2,13 +2,22 @@ import { useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import CarCard from '../components/CarCard'
 import FilterBar from '../components/FilterBar'
-import carsData from '../data/fallbackCars'
+import { useSiteContent } from '../lib/siteContent'
+import { isCarBooked, useReservations } from '../lib/availability'
 import { getEstimatedRentalTotal } from '../lib/rentalPricing'
+import { getWhatsAppUrl } from '../lib/contact'
 import { getTripDetailsFromNavigation, getTripDetailsSearch } from '../lib/utils'
 
 function CarsPage() {
+  const { cars: carsData, home } = useSiteContent()
+  const reservations = useReservations()
   const location = useLocation()
-  const [filters, setFilters] = useState({ search: '', type: '', transmission: '', sort: 'asc' })
+  const [filters, setFilters] = useState(() => ({
+    search: '',
+    type: new URLSearchParams(location.search).get('type') || '',
+    transmission: '',
+    sort: 'asc',
+  }))
   const tripDetails = useMemo(() => getTripDetailsFromNavigation(location), [location])
   const tripSearch = useMemo(() => {
     const search = getTripDetailsSearch(tripDetails)
@@ -19,6 +28,7 @@ function CarsPage() {
   const filteredCars = useMemo(() => {
     const query = filters.search.toLowerCase()
     return [...carsData]
+      .filter((car) => !isCarBooked(reservations, car.slug, tripDetails.pickup_date, tripDetails.return_date))
       .filter((car) => (!filters.type ? true : car.type === filters.type))
       .filter((car) => (!filters.transmission ? true : car.transmission === filters.transmission))
       .filter((car) => car.name.toLowerCase().includes(query))
@@ -32,7 +42,7 @@ function CarsPage() {
           ? firstPrice - secondPrice
           : secondPrice - firstPrice
       })
-  }, [filters, tripDetails])
+  }, [carsData, filters, reservations, tripDetails])
 
   return (
     <section className="bg-gray-50">
@@ -68,7 +78,7 @@ function CarsPage() {
             Our team can help source a specific vehicle model or arrange a custom long-term rental for your schedule.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <a href="/#concierge" className="primary-button">Contact Concierge</a>
+            <a href={getWhatsAppUrl('', home.whatsAppNumber)} target="_blank" rel="noreferrer" className="primary-button">Ask on WhatsApp</a>
             <a href="/cars" className="secondary-button border-white/20 bg-transparent text-white hover:bg-white hover:text-gray-950">Browse All Fleet</a>
           </div>
         </div>

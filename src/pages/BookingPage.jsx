@@ -1,29 +1,34 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import carsData from '../data/fallbackCars'
+import BookingDateCalendar from '../components/BookingDateCalendar'
+import { useSiteContent } from '../lib/siteContent'
 import {
   DEFAULT_PICKUP_LOCATION,
   DEFAULT_RENTAL_DURATION,
   PICKUP_LOCATION_OPTIONS,
   RENTAL_DURATION_OPTIONS,
   getAvailableRentalDurationOptions,
+  getExpectedReturnDate,
   getRentalEstimate,
   normalizePickupLocation,
   normalizeRentalDuration,
 } from '../lib/pricing'
-import { supabase } from '../lib/supabase'
+import { getWhatsAppUrl } from '../lib/contact'
+import { getEstimatedRentalTotal } from '../lib/rentalPricing'
 import { trackLeadEvent } from '../lib/tracking'
-import { formatPHP, getTripDetailsFromNavigation } from '../lib/utils'
+import { formatPHP, getTodayInManila, getTripDetailsFromNavigation } from '../lib/utils'
 
 const initialState = {
   full_name: '',
   email: '',
   phone: '',
   pickup_date: '',
+  pickup_time: '09:00',
   return_date: '',
   pickup_location: DEFAULT_PICKUP_LOCATION,
   rental_duration: DEFAULT_RENTAL_DURATION,
-  rental_option: 'Self Drive',
+  duration_days: '',
+  add_half_day: false,
   message: '',
 }
 
@@ -35,12 +40,12 @@ const requiredFieldMessages = {
   return_date: 'Please select a Return Date.',
   pickup_location: 'Please select a Pick-up Location.',
   rental_duration: 'Please select a Rental Duration.',
-  rental_option: 'Please select a Rental Option.',
 }
 
 const backendErrorMessages = {
   'Invalid email format': 'Please enter a valid email address.',
-  'Invalid rental_option value': 'Please select a valid rental option.',
+  'Invalid pickup time': 'Please select a pickup time between 8 AM and 5 PM.',
+  'Invalid rental_option value': 'Self-drive rentals are temporarily unavailable.',
   'Return date cannot be earlier than pickup date':
     'Return date cannot be earlier than pick-up date.',
   'Client funnel not found or inactive':
@@ -64,12 +69,19 @@ function normalizeFormState(values = {}) {
     email: values.email || '',
     phone: values.phone || '',
     pickup_date: values.pickup_date || '',
+    pickup_time: values.pickup_time || '09:00',
     return_date: values.return_date || '',
     pickup_location: pickupLocation,
     rental_duration: rentalDuration,
-    rental_option: values.rental_option || 'Self Drive',
+    duration_days: values.duration_days || '',
+    add_half_day: values.add_half_day === true || values.add_half_day === 'true',
     message: values.message || '',
   }
+}
+
+function hasDateMismatch(form) {
+  const expected = getExpectedReturnDate(form)
+  return Boolean(form.return_date && expected && expected !== form.return_date)
 }
 
 function getMissingRequiredFieldMessage(form) {
@@ -92,23 +104,6 @@ function mapBookingErrorMessage(errorMessage) {
   return backendErrorMessages[errorMessage] || fallbackErrorMessage
 }
 
-async function getFunctionErrorMessage(fnError, data) {
-  if (data?.error) return data.error
-
-  const response = fnError?.context
-
-  if (response && typeof response.json === 'function') {
-    try {
-      const errorBody = await response.json()
-      if (errorBody?.error) return errorBody.error
-    } catch {
-      // Response body may already be read or may not be JSON.
-    }
-  }
-
-  return fnError?.message
-}
-
 function FormSection({ title, children }) {
   return (
     <fieldset className="grid gap-4 border-t border-gray-200 pt-6 first:border-t-0 first:pt-0">
@@ -128,13 +123,15 @@ function Field({ label, children }) {
 }
 
 function BookingPage() {
+  const { cars: carsData, home } = useSiteContent()
   const { carId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const today = getTodayInManila()
 
   const car = useMemo(
     () => carsData.find((item) => item.id === carId || item.slug === carId) || null,
-    [carId],
+    [carsData, carId],
   )
 
   const tripDetails = useMemo(() => getTripDetailsFromNavigation(location), [location])
@@ -148,6 +145,23 @@ function BookingPage() {
 
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [reservations, setReservations] = useState([])
+  const [availabilityError, setAvailabilityError] = useState(false)
+  const [loadedSlug, setLoadedSlug] = useState(null)
+  const availabilityLoading = loadedSlug !== car?.slug
+
+  useEffect(() => {
+    if (!car?.slug) return undefined
+    const controller = new AbortController()
+    fetch(`/api/availability?car=${encodeURIComponent(car.slug)}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Availability request failed')
+        return response.json()
+      })
+      .then((data) => { setReservations(data.reservations || []); setAvailabilityError(false); setLoadedSlug(car.slug) })
+      .catch((fetchError) => { if (fetchError.name !== 'AbortError') { setAvailabilityError(true); setLoadedSlug(car.slug) } })
+    return () => controller.abort()
+  }, [car?.slug])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep deep-link trip details synced without clearing contact fields.
@@ -162,8 +176,8 @@ function BookingPage() {
   const isInvalidDates = useMemo(() => {
     if (!form.pickup_date || !form.return_date) return false
 
-    return new Date(form.return_date) < new Date(form.pickup_date)
-  }, [form.pickup_date, form.return_date])
+    return form.pickup_date < today || form.return_date < form.pickup_date
+  }, [form.pickup_date, form.return_date, today])
 
   const availableDurationOptions = useMemo(
     () => getAvailableRentalDurationOptions(form.pickup_location),
@@ -188,7 +202,31 @@ function BookingPage() {
     ],
   )
 
-  const estimatedTotal = isInvalidDates ? 0 : pricing.total
+  const tripEstimate = form.duration_days && pricing.duration === '24_hours'
+    ? getEstimatedRentalTotal(car, form)
+    : null
+  const estimatedTotal = isInvalidDates ? 0 : (tripEstimate?.total ?? pricing.total)
+  const isBooked = Boolean(form.pickup_date && form.return_date && reservations.some((block) =>
+    block.pickup_date <= form.return_date && block.return_date >= form.pickup_date))
+
+  const getInquiryWhatsAppUrl = () => {
+    const locationLabel = PICKUP_LOCATION_OPTIONS.find(
+      (option) => option.value === form.pickup_location,
+    )?.label || form.pickup_location
+
+    return getWhatsAppUrl([
+      'Hello Hoppins, I would like to inquire about a self-drive rental.',
+      `Vehicle: ${car?.name || 'Selected car'}`,
+      `Pickup: ${form.pickup_date} at ${form.pickup_time}`,
+      `Return: ${form.return_date}`,
+      `Location: ${locationLabel}`,
+      `Rental duration: ${pricing.durationLabel}`,
+      `Name: ${form.full_name.trim()}`,
+      `Phone: ${form.phone.trim()}`,
+      `Email: ${form.email.trim()}`,
+      form.message.trim() ? `Request: ${form.message.trim()}` : '',
+    ].filter(Boolean).join('\n'), home.whatsAppNumber)
+  }
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -197,10 +235,14 @@ function BookingPage() {
       const nextValue =
         name === 'pickup_location' ? normalizePickupLocation(value) : value
 
-      return normalizeFormState({
+      const next = normalizeFormState({
         ...prev,
         [name]: nextValue,
       })
+      // A new pickup time or duration can make the picked dates impossible; make the customer pick again.
+      return hasDateMismatch(next)
+        ? { ...next, pickup_date: '', return_date: '', duration_days: '', add_half_day: false }
+        : next
     })
 
     if (error) setError('')
@@ -218,14 +260,26 @@ function BookingPage() {
     }
 
     if (isInvalidDates) {
-      setError(mapBookingErrorMessage('Return date cannot be earlier than pickup date'))
+      setError(
+        form.pickup_date < today
+          ? 'Please select today or a future pick-up date.'
+          : mapBookingErrorMessage('Return date cannot be earlier than pickup date'),
+      )
       return
     }
 
-    if (!supabase) {
-      setError(
-        'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local.',
-      )
+    if (hasDateMismatch(form)) {
+      setError('Your dates no longer match the pickup time and rental duration. Please pick your dates again.')
+      return
+    }
+
+    if (!car) {
+      setError('Please select a car before sending an inquiry.')
+      return
+    }
+
+    if (isBooked) {
+      setError('This car is booked for the selected dates. Please choose different dates.')
       return
     }
 
@@ -233,43 +287,37 @@ function BookingPage() {
 
     try {
       const payload = {
-        client_slug: import.meta.env.VITE_CLIENT_SLUG || 'car-rental-demo',
+        car_slug: car.slug,
         full_name: form.full_name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         pickup_date: form.pickup_date,
+        pickup_time: form.pickup_time,
         return_date: form.return_date,
         pickup_location: form.pickup_location,
         rental_duration: pricing.duration,
-        rental_option: form.rental_option,
+        duration_days: form.duration_days || undefined,
+        add_half_day: form.add_half_day,
         message: form.message.trim(),
-        car_name_snapshot: car?.name || 'Selected Car',
-        car_price_snapshot: pricing.rate || null,
+        website: event.currentTarget.elements.namedItem('website')?.value || '',
       }
 
-      const { data, error: fnError } = await supabase.functions.invoke(
-        'send-booking-email',
-        {
-          body: payload,
-        },
-      )
-
-      if (fnError) {
-        throw new Error(await getFunctionErrorMessage(fnError, data))
-      }
-
-      if (data?.error) {
-        throw new Error(data.error)
-      }
+      const response = await fetch('/api/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const data = await response.json()
+      if (!response.ok || !data.ok) throw new Error(data.error || fallbackErrorMessage)
 
       trackLeadEvent({
         carName: car?.name,
-        value: pricing.rate,
+        value: estimatedTotal,
       })
 
       navigate('/thank-you')
     } catch (err) {
-      setError(mapBookingErrorMessage(err.message))
+      setError(err.message || fallbackErrorMessage)
     } finally {
       setSubmitting(false)
     }
@@ -296,6 +344,9 @@ function BookingPage() {
             className="rounded-none border border-gray-200 bg-white p-5 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:p-8"
             noValidate
           >
+            <div aria-hidden="true" className="absolute -left-[9999px]">
+              <label>Website<input name="website" tabIndex="-1" autoComplete="off" /></label>
+            </div>
             <div className="grid gap-8">
               <FormSection title="Personal Information">
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -336,29 +387,41 @@ function BookingPage() {
               </FormSection>
 
               <FormSection title="Trip Details">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Pickup Date">
-                    <input
-                      required
-                      type="date"
-                      name="pickup_date"
-                      value={form.pickup_date}
-                      onChange={handleChange}
-                      className="premium-input"
-                    />
-                  </Field>
+                <BookingDateCalendar
+                  pickupDate={form.pickup_date}
+                  returnDate={form.return_date}
+                  reservations={reservations}
+                  disabled={availabilityLoading || availabilityError}
+                  allowSameDay={form.rental_duration === '12_hours' && Number(form.pickup_time.slice(0, 2)) < 12}
+                  onChange={(pickupDate, returnDate) => setForm((current) => ({
+                    ...current,
+                    pickup_date: pickupDate,
+                    return_date: returnDate,
+                    duration_days: returnDate
+                      ? Math.max(1, Math.round((Date.parse(returnDate) - Date.parse(pickupDate)) / 86400000))
+                      : '',
+                    add_half_day: false,
+                  }))}
+                />
+                {availabilityError ? <p role="status" className="text-sm text-amber-800">Live availability could not be loaded. Please contact us on WhatsApp while the booking calendar is unavailable.</p> : null}
+                {isBooked ? <p role="alert" className="text-sm font-bold text-red-700">This car is booked for the selected dates. Choose another date range.</p> : null}
 
-                  <Field label="Return Date">
-                    <input
-                      required
-                      type="date"
-                      name="return_date"
-                      value={form.return_date}
-                      onChange={handleChange}
-                      className="premium-input"
-                    />
-                  </Field>
-                </div>
+                <Field label="Pickup Time">
+                  <select
+                    name="pickup_time"
+                    value={form.pickup_time}
+                    onChange={handleChange}
+                    className="premium-input"
+                  >
+                    {Array.from({ length: 10 }, (_, index) => {
+                      const hour = index + 8
+                      const value = `${String(hour).padStart(2, '0')}:00`
+                      const label = `${hour > 12 ? hour - 12 : hour}:00 ${hour >= 12 ? 'PM' : 'AM'}`
+
+                      return <option key={value} value={value}>{label}</option>
+                    })}
+                  </select>
+                </Field>
 
                 <Field label="Pickup Location">
                   <select
@@ -377,48 +440,33 @@ function BookingPage() {
                 </Field>
               </FormSection>
 
-              <FormSection title="Rental Options">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Rental Duration">
-                    <select
-                      required
-                      name="rental_duration"
-                      value={pricing.duration}
-                      onChange={handleChange}
-                      className="premium-input"
-                    >
-                      {RENTAL_DURATION_OPTIONS.map((option) => {
-                        const isAvailable = availableDurationOptions.some(
-                          (durationOption) =>
-                            durationOption.value === option.value,
-                        )
+              <FormSection title="Rental Details">
+                <Field label="Rental Duration">
+                  <select
+                    required
+                    name="rental_duration"
+                    value={pricing.duration}
+                    onChange={handleChange}
+                    className="premium-input"
+                  >
+                    {RENTAL_DURATION_OPTIONS.map((option) => {
+                      const isAvailable = availableDurationOptions.some(
+                        (durationOption) =>
+                          durationOption.value === option.value,
+                      )
 
-                        return (
-                          <option
-                            key={option.value}
-                            value={option.value}
-                            disabled={!isAvailable}
-                          >
-                            {option.label}
-                          </option>
-                        )
-                      })}
-                    </select>
-                  </Field>
-
-                  <Field label="Service Type">
-                    <select
-                      required
-                      name="rental_option"
-                      value={form.rental_option}
-                      onChange={handleChange}
-                      className="premium-input"
-                    >
-                      <option>Self Drive</option>
-                      <option>With Driver</option>
-                    </select>
-                  </Field>
-                </div>
+                      return (
+                        <option
+                          key={option.value}
+                          value={option.value}
+                          disabled={!isAvailable}
+                        >
+                          {option.label}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </Field>
               </FormSection>
 
               <FormSection title="Special Requests">
@@ -436,9 +484,12 @@ function BookingPage() {
             </div>
 
             {error ? (
-              <p className="mt-6 rounded-none border border-gray-300 bg-gray-50 p-4 text-sm font-semibold text-gray-800">
-                {error}
-              </p>
+              <div role="alert" className="mt-6 rounded-none border border-gray-300 bg-gray-50 p-4 text-sm font-semibold text-gray-800">
+                <p>{error}</p>
+                <a href={getInquiryWhatsAppUrl()} className="mt-2 inline-block font-bold underline underline-offset-2">
+                  Send your inquiry on WhatsApp
+                </a>
+              </div>
             ) : null}
 
             <button
@@ -496,7 +547,8 @@ function BookingPage() {
                     <span className="text-gray-500">Rental Duration</span>
                     <span className="font-black text-gray-950">
                       {pricing.durationLabel}
-                      {pricing.periods > 1 ? ` x ${pricing.periods}` : ''}
+                      {(tripEstimate?.durationDays || pricing.periods) > 1 ? ` x ${tripEstimate?.durationDays || pricing.periods}` : ''}
+                      {tripEstimate?.addHalfDay ? ' + 12 hours' : ''}
                     </span>
                   </div>
 

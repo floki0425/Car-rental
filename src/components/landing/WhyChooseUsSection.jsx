@@ -1,52 +1,40 @@
 import LandingIcon from './LandingIcon'
 
-function WhyChooseUsSection({ items, whyImage }) {
+function WhyChooseUsSection({ items, whyImage, title, description }) {
   return (
-    <section id="why" className="overflow-hidden bg-black px-4 py-20 text-white sm:px-6 lg:px-8 lg:py-24">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+    <section id="why" className="scroll-mt-24 overflow-hidden bg-[var(--brand-dark)] px-4 py-24 text-white sm:px-6 lg:px-8 lg:py-28">
+      <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[0.95fr_1.05fr]">
         <div>
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.36em] text-gray-300">Drive With Confidence</p>
-          <h2 className="mt-4 text-4xl font-black tracking-[-0.04em] text-white sm:text-5xl">Why Choose Hoppins</h2>
-          <p className="mt-5 max-w-xl text-sm leading-7 text-gray-300 sm:text-base">
-            We focus on comfort, transparent pricing, and dependable service to help you get on the road with confidence. Our commitment to excellence defines every mile of your journey.
+          <h2 className="text-[clamp(2.25rem,1.6rem+2.4vw,3.75rem)] font-bold tracking-[-0.035em] text-white [text-wrap:balance]">{title || 'Why choose Hoppins'}</h2>
+          <p className="mt-6 max-w-xl text-base leading-8 text-slate-200">
+            {description || 'We focus on comfort, transparent pricing, and dependable service to help you get on the road with confidence. Our commitment to excellence defines every mile of your journey.'}
           </p>
 
-          <div className="mt-9 grid gap-6 sm:grid-cols-2">
+          <div className="mt-11 grid gap-7 sm:grid-cols-2">
             {items.map((item) => (
               <div key={item.title} className="flex gap-4">
-                <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-none bg-white/5 text-gray-300 ring-1 ring-white/10">
+                <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[var(--brand-accent)]">
                   <LandingIcon name={item.icon} className="h-4 w-4" />
                 </span>
                 <span>
-                  <span className="block text-sm font-black text-white">{item.title}</span>
-                  <span className="mt-1 block text-xs leading-5 text-gray-400">{item.text}</span>
+                  <span className="block text-sm font-semibold text-white">{item.title}</span>
+                  <span className="mt-1 block text-sm leading-6 text-slate-300">{item.text}</span>
                 </span>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="relative pb-12 sm:pb-0">
-          <div className="absolute -right-12 -top-12 h-52 w-52 rounded-none bg-black/20 blur-[90px]" />
+        <div className="relative pb-10 sm:pb-0">
           <img
             src={whyImage}
-            alt="Premium rental vehicle at night"
-            className="relative h-[380px] w-full rounded-none object-cover shadow-[0_30px_90px_rgba(0,0,0,0.42)] sm:h-[470px]"
+            alt="Interior of the BYD EMAX 7 rental vehicle"
+            className="relative h-[380px] w-full rounded-[28px] object-cover shadow-[0_24px_60px_rgba(0,0,0,0.22)] sm:h-[470px]"
             loading="lazy"
           />
-          <div className="absolute bottom-0 left-4 right-4 rounded-none border border-gray-200 bg-white p-5 text-gray-950 shadow-[0_24px_75px_rgba(0,0,0,0.25)] sm:-bottom-8 sm:left-8 sm:right-auto sm:w-80">
-            <div className="flex items-center gap-4">
-              <div className="flex -space-x-2">
-                <span className="h-9 w-9 rounded-none border-2 border-white bg-gray-200" />
-                <span className="h-9 w-9 rounded-none border-2 border-white bg-gray-300" />
-                <span className="h-9 w-9 rounded-none border-2 border-white bg-gray-400" />
-              </div>
-              <div>
-                <p className="text-sm font-black text-gray-950">4.9/5 Rating</p>
-                <p className="text-xs font-semibold text-black">5.0 rating</p>
-              </div>
-            </div>
-            <p className="mt-4 text-sm italic leading-6 text-gray-600">"The most seamless rental experience I have had globally."</p>
+          <div className="absolute bottom-0 left-4 rounded-[20px] bg-white px-5 py-4 text-[var(--brand-dark)] shadow-[0_16px_36px_rgba(0,0,0,0.18)] sm:-bottom-7 sm:left-7">
+            <p className="text-2xl font-semibold tracking-tight">4.9/5 <span className="text-sm font-medium">rating</span></p>
+            <p className="mt-1 text-xs text-slate-600">Sample content for client review</p>
           </div>
         </div>
       </div>

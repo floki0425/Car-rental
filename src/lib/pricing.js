@@ -157,7 +157,8 @@ const getCarPricingKey = (carOrName) => {
 }
 
 export const hasLocationBasedPricing = (carOrName) =>
-  Boolean(dynamicPricing[getCarPricingKey(carOrName)])
+  Boolean(carOrName?.rates ||
+    (carOrName?.contentSource !== 'sanity' && dynamicPricing[getCarPricingKey(carOrName)]))
 
 export const getRentalRateMeta = (
   carOrName,
@@ -167,8 +168,19 @@ export const getRentalRateMeta = (
   const pricingKey = getCarPricingKey(carOrName)
   const location = normalizePickupLocation(pickupLocation)
   const duration = normalizeRentalDuration(rentalDuration, location)
-  const rates = dynamicPricing[pricingKey]
-  const rate = rates?.[location]?.[duration] || Number(carOrName?.price_per_day || 0)
+  const publishedRates = carOrName?.rates
+  const locationKey = {
+    [PICKUP_LOCATION_VALUES.withinNcr]: 'withinNcr',
+    [PICKUP_LOCATION_VALUES.outsideNcr]: 'outsideNcr',
+    [PICKUP_LOCATION_VALUES.anyPointLuzon]: 'anyPointLuzon',
+  }[location]
+  const durationKey = duration === RENTAL_DURATION_VALUES.twelveHours ? 'twelveHours' : 'twentyFourHours'
+  const rates = publishedRates || (carOrName?.contentSource === 'sanity' ? null : dynamicPricing[pricingKey])
+  const publishedRate = publishedRates?.[locationKey]?.[durationKey]
+  const fallbackRate = dynamicPricing[pricingKey]?.[location]?.[duration]
+  const rate = Number(carOrName?.contentSource === 'sanity'
+    ? (publishedRate ?? carOrName?.price_per_day ?? 0)
+    : (fallbackRate ?? carOrName?.price_per_day ?? 0))
   const isDynamic = Boolean(rates)
 
   return {
@@ -227,4 +239,15 @@ export const getRentalEstimate = (
     periods,
     total: rateMeta.rate * periods,
   }
+}
+
+// The return date implied by pickup time and duration; null when the duration does not fix it.
+export const getExpectedReturnDate = ({ pickup_date, pickup_time = '09:00', rental_duration, duration_days, add_half_day }) => {
+  if (!pickup_date) return null
+  const [year, month, day] = pickup_date.split('-').map(Number)
+  const hour = Number(String(pickup_time).slice(0, 2))
+  if (rental_duration === '12_hours') return new Date(Date.UTC(year, month - 1, day, hour + 12)).toISOString().slice(0, 10)
+  if (duration_days == null || duration_days === '') return null
+  const halfDay = add_half_day === true || add_half_day === 'true'
+  return new Date(Date.UTC(year, month - 1, day + Number(duration_days), hour + (halfDay ? 12 : 0))).toISOString().slice(0, 10)
 }

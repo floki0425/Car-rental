@@ -3,28 +3,29 @@ import SectionHeader from './SectionHeader'
 
 function CategoriesSection({ categories }) {
   return (
-    <section id="destinations" className="bg-gray-50 px-4 py-20 sm:px-6 lg:px-8">
+    <section id="destinations" className="bg-white px-4 py-24 sm:px-6 lg:px-8 lg:py-28">
       <div className="mx-auto max-w-7xl">
-        <SectionHeader eyebrow="Curated Collections" title="Popular Categories" />
+        <SectionHeader title="Find your fit" />
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid gap-6 sm:grid-cols-2">
           {categories.map((category) => (
             <Link
               key={category.name}
-              to="/cars"
-              className="group relative min-h-[170px] overflow-hidden rounded-none bg-black shadow-[0_18px_55px_rgba(0,0,0,0.10)]"
+              to={`/cars?type=${encodeURIComponent(category.name)}`}
+              className="group overflow-hidden rounded-[28px] bg-[var(--brand-light)] transition-colors hover:bg-slate-100"
             >
-              <img
-                src={category.image}
-                alt={`${category.name} rental category`}
-                className="absolute inset-0 h-full w-full object-cover opacity-75 transition duration-700 group-hover:scale-110 group-hover:opacity-90"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                <h3 className="text-lg font-black tracking-tight">{category.name}</h3>
-                <p className="mt-1 text-xs font-semibold text-gray-300">{category.count}</p>
-              </div>
+              <article>
+                <img
+                  src={category.image}
+                  alt={`${category.name} rental category`}
+                  className="aspect-[16/8] w-full bg-slate-100 object-cover transition duration-700 group-hover:scale-[1.03]"
+                  loading="lazy"
+                />
+                <div className="flex items-center justify-between gap-4 p-6 sm:p-7">
+                  <h3 className="text-xl font-bold tracking-[-0.02em] text-[var(--brand-dark)]">{category.name}</h3>
+                  <span className="text-sm font-medium text-gray-600">{category.count}</span>
+                </div>
+              </article>
             </Link>
           ))}
         </div>

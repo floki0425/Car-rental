@@ -1,12 +1,18 @@
+import { getWhatsAppUrl } from '../lib/contact'
+import { useSiteContent } from '../lib/siteContent'
+
 function Footer() {
+  const { home } = useSiteContent()
   return (
-    <footer className="bg-black text-gray-400">
+    <footer className="bg-[var(--brand-dark)] text-slate-300">
       <div className="container-shell grid gap-10 border-t border-white/10 py-12 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
         <div>
           <p className="text-2xl font-black tracking-tight text-white">Hoppins</p>
           <p className="mt-3 max-w-xs text-sm leading-6">
-            Premium car rentals in the Philippines, built for business trips, family travel, and special occasions.
+            {home.footerDescription || 'Premium car rentals in the Philippines, built for business trips, family travel, and special occasions.'}
           </p>
+          {home.contactPhone ? <a className="mt-3 block text-sm underline" href={`tel:${home.contactPhone}`}>{home.contactPhone}</a> : null}
+          {home.contactEmail ? <a className="mt-1 block text-sm underline" href={`mailto:${home.contactEmail}`}>{home.contactEmail}</a> : null}
         </div>
 
         <nav aria-label="Footer" className="lg:justify-self-center">
@@ -18,10 +24,19 @@ function Footer() {
               <a href="/cars" className="transition hover:text-white">Fleet</a>
             </li>
             <li>
+              <a href="/services" className="transition hover:text-white">Services</a>
+            </li>
+            <li>
+              <a href="/requirements" className="transition hover:text-white">Requirements</a>
+            </li>
+            <li>
+              <a href="/about" className="transition hover:text-white">About</a>
+            </li>
+            <li>
               <a href="/#why" className="transition hover:text-white">Why Hoppins</a>
             </li>
             <li>
-              <a href="/#concierge" className="transition hover:text-white">Contact</a>
+              <a href={getWhatsAppUrl('', home.whatsAppNumber)} target="_blank" rel="noreferrer" className="transition hover:text-white">Contact</a>
             </li>
           </ul>
         </nav>

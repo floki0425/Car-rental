@@ -85,6 +85,21 @@ const normalizeBoolean = (value) =>
 
 export const getRentalRates = (car, pickupLocation) => {
   const location = normalizeLocation(pickupLocation)
+  if (car?.rates && location) {
+    const locationKey = {
+      [LOCATION_VALUES.withinNcr]: 'withinNcr',
+      [LOCATION_VALUES.outsideNcr]: 'outsideNcr',
+      [LOCATION_VALUES.anyPointLuzon]: 'anyPointLuzon',
+    }[location]
+    const rates = car.rates[locationKey]
+    if (rates) return {
+      twelveHours: rates.twelveHours ?? null,
+      twentyFourHours: rates.twentyFourHours ?? car.price_per_day,
+      isFixedTwentyFourHours: location === LOCATION_VALUES.anyPointLuzon,
+      location,
+    }
+  }
+  if (car?.contentSource === 'sanity') return null
   const pricingKey = getCarPricingKey(car)
   const rates = rentalRates[pricingKey]?.[location]
 

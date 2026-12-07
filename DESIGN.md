@@ -1,5 +1,9 @@
 # DESIGN.md
 
+## Current landing page polish direction
+
+Use an Apple-inspired level of restraint for the Hoppins landing page: generous spacing, clear type hierarchy, product-first imagery, soft neutral surfaces, rounded controls, and subtle depth. Keep the Hoppins navy and orange identity, car rental content, and booking behavior. Reuse the same spacing, radius, typography, and button treatment across landing sections. This direction informs the existing reference guidance below; it does not introduce Apple branding or assets.
+
 ## Visual Reference
 
 Reference image location:
@@ -31,7 +35,7 @@ The design should feel:
 * Easy to navigate
 * High-converting for bookings
 
-Use the reference only as visual inspiration. Do not copy it exactly. Keep the branding, content, colors, and layout unique to this project.
+Use the reference for the approved color direction and as visual inspiration for layout. Do not copy the exact layout, images, text, or branding.
 
 ---
 
@@ -49,7 +53,7 @@ The landing page should follow this structure:
 8. Final CTA Section
 9. Footer
 
-The page should have a clean white and dark navy contrast, with blue accent colors for buttons and important actions.
+The page should have a clean off-white and dark navy contrast, with warm orange accents for buttons and important actions, matching the approved reference image.
 
 Use strong spacing between sections. Avoid clutter. Each section should feel breathable and premium.
 
@@ -63,7 +67,7 @@ Design characteristics:
 
 * Clean white backgrounds for most sections
 * Dark navy sections for premium contrast
-* Blue accent color for CTA buttons
+* Warm orange accent color for CTA buttons
 * Rounded cards
 * Soft shadows
 * Modern typography
@@ -90,14 +94,15 @@ Avoid:
 Use this kind of palette:
 
 * Primary Dark: deep navy / almost black
-* Primary Accent: royal blue
-* Background: off-white or very light gray
+* Primary Accent: warm, vivid orange (approximately `#F36B32` in the reference)
+* Background: cool off-white or very light gray
 * Cards: white
 * Text: dark charcoal
 * Muted Text: gray
 * Borders: soft light gray
 
 The design should look clean and premium, not too colorful.
+Use navy for large contrast sections and orange sparingly for actions, icons, active navigation, and small labels. The screenshot is the visual authority; hex values are approximate until sampled from the original asset.
 
 ---
 
@@ -130,29 +135,27 @@ Use small uppercase labels above section headings, similar to:
 
 ## Navbar Design
 
-The navbar should be clean, minimal, and professional.
+The navbar should be a premium floating glass capsule that stretches across the viewport with narrow side margins.
 
 Navbar layout:
 
 * Logo on the left
 * Navigation links centered or slightly right
-* Sign In link
-* Main CTA button on the right
+* HOPPINS logo, wordmark, and subtitle on the left
+* Orange Book Now CTA on the right
 
 Navbar style:
 
-* White background
-* Thin bottom border
-* Small navigation text
-* Active link should use blue
-* CTA button should be blue with white text
-* Rounded button corners
+* Transparent outer header with 16–20px of top spacing
+* Clearly translucent dark navy capsule with 24px backdrop blur, subtle edge lighting, and a low-opacity white border
+* Small light navigation text with a translucent pill for the active link
+* Orange CTA with dark text and fully rounded corners
 
 On mobile:
 
-* Use a clean hamburger menu
+* Use a circular hamburger menu and matching glass panel
 * Keep the logo visible
-* CTA should still be easy to access
+* Keep a compact booking CTA visible
 
 ---
 
@@ -267,7 +270,7 @@ Card style:
 * Soft shadow
 * Clean image crop
 * Clear price
-* Blue booking button
+* Orange booking button
 
 The layout should feel like a professional rental marketplace.
 
@@ -297,7 +300,7 @@ Example features:
 
 * Best Prices
 * Well Maintained
-* With Driver Option
+* Easy Booking
 * 24/7 Support
 
 The section should feel high-end and trustworthy.
@@ -339,7 +342,7 @@ Create a strong booking call-to-action section near the bottom.
 
 Style:
 
-* Blue gradient or solid royal blue background
+* Solid deep navy background
 * Large white heading
 * Short supporting text
 * Two centered buttons
@@ -406,7 +409,7 @@ Use 3 clean testimonial cards with stars, quote text, and client info.
 
 ### `CTA.jsx`
 
-Create a bold blue booking section with clear buttons.
+Create a bold navy booking section with clear orange primary buttons.
 
 ### `Footer.jsx`
 

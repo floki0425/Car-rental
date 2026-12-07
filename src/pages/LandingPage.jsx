@@ -9,7 +9,8 @@ import PopularCarsSection from '../components/landing/PopularCarsSection'
 import ServicesSection from '../components/landing/ServicesSection'
 import TestimonialsSection from '../components/landing/TestimonialsSection'
 import WhyChooseUsSection from '../components/landing/WhyChooseUsSection'
-import carsData from '../data/fallbackCars'
+import { useSiteContent } from '../lib/siteContent'
+import { isCarBooked, useReservations } from '../lib/availability'
 import { getTripDetailsFromNavigation } from '../lib/utils'
 import {
   categories,
@@ -26,21 +27,46 @@ import {
 function LandingPage() {
   const location = useLocation()
   const [tripDetails, setTripDetails] = useState(() => getTripDetailsFromNavigation(location))
-  const popularCars = carsData.slice(0, 3)
+  const { cars, home } = useSiteContent()
+  const reservations = useReservations()
+  const {
+    categories: publishedCategories = categories,
+    conciergeStandards: publishedStandards = conciergeStandards,
+    faqs: publishedFaqs = faqs,
+    heroHighlights: publishedHighlights = heroHighlights,
+    heroImage: publishedHeroImage = heroImage,
+    services: publishedServices = services,
+    testimonials: publishedTestimonials = testimonials,
+    whyChooseUs: publishedWhyChooseUs = whyChooseUs,
+    whyImage: publishedWhyImage = whyImage,
+    heroTitle,
+    heroText,
+  } = home
+  const hasSearched = location.hash === '#popular-cars' && Boolean(location.search)
+  const displayedTripDetails = hasSearched
+    ? getTripDetailsFromNavigation(location)
+    : tripDetails
+  const popularCars = cars.filter((car) => !isCarBooked(
+    reservations, car.slug, displayedTripDetails.pickup_date, displayedTripDetails.return_date,
+  )).slice(0, 3)
 
   return (
     <>
-      <HeroSection heroImage={heroImage} heroHighlights={heroHighlights}>
+      <HeroSection heroImage={publishedHeroImage} heroHighlights={publishedHighlights} title={heroTitle} description={heroText}>
         <PlanRentalSection tripDetails={tripDetails} setTripDetails={setTripDetails} />
       </HeroSection>
-      <PopularCarsSection cars={popularCars} tripDetails={tripDetails} />
-      <ServicesSection services={services} conciergeStandards={conciergeStandards} />
+      <PopularCarsSection
+        cars={popularCars}
+        tripDetails={displayedTripDetails}
+        hasSearched={hasSearched}
+      />
+      <ServicesSection services={publishedServices} conciergeStandards={publishedStandards} title={home.servicesTitle} description={home.servicesText} />
 
-      <CategoriesSection categories={categories} />
-      <WhyChooseUsSection items={whyChooseUs} whyImage={whyImage} />
-      <TestimonialsSection testimonials={testimonials} />
-      <FaqSection faqs={faqs} />
-      <FinalCtaSection />
+      <CategoriesSection categories={publishedCategories} />
+      <WhyChooseUsSection items={publishedWhyChooseUs} whyImage={publishedWhyImage} title={home.whyTitle} description={home.whyText} />
+      <TestimonialsSection testimonials={publishedTestimonials} title={home.testimonialsTitle} />
+      <FaqSection faqs={publishedFaqs} title={home.faqTitle} description={home.faqText} />
+      <FinalCtaSection title={home.ctaTitle} description={home.ctaText} />
     </>
   )
 }

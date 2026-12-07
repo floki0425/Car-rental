@@ -1,31 +1,30 @@
-function TestimonialsSection({ testimonials }) {
+function TestimonialsSection({ testimonials, title }) {
   return (
-    <section className="bg-gray-50 px-4 py-20 sm:px-6 lg:px-8">
+    <section className="bg-[var(--brand-light)] px-4 py-24 sm:px-6 lg:px-8 lg:py-28">
       <div className="mx-auto max-w-7xl">
         <div className="text-center">
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.36em] text-gray-700">Voices Of Trust</p>
-          <h2 className="mt-3 text-3xl font-black tracking-tight text-gray-950 sm:text-4xl">What Our Clients Say</h2>
+          <h2 className="text-[clamp(2rem,1.5rem+2vw,3.25rem)] font-bold tracking-[-0.035em] text-[var(--brand-dark)]">{title || 'What our clients say'}</h2>
+          <p className="mt-4 text-sm text-gray-600">Sample testimonials for layout preview; replace with verified reviews before publishing.</p>
         </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
           {testimonials.map((testimonial) => (
             <blockquote
               key={testimonial.name}
-              className="relative overflow-hidden rounded-none border border-gray-200/80 bg-white p-7 shadow-[0_18px_55px_rgba(0,0,0,0.06)]"
+              className="relative flex flex-col overflow-hidden rounded-[24px] bg-white p-7 shadow-[0_10px_28px_rgba(17,27,47,0.05)] sm:p-8"
             >
-              <span className="absolute right-6 top-4 text-6xl font-black leading-none text-gray-200">99</span>
-              <div className="relative text-sm font-black tracking-[0.16em] text-gray-700">5.0</div>
-              <p className="relative mt-5 text-sm leading-7 text-gray-700">"{testimonial.quote}"</p>
-              <footer className="relative mt-7 flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-none bg-gray-50 text-xs font-black text-black ring-1 ring-gray-200">
+              <div className="relative text-sm font-bold text-[var(--brand-accent-ink)]">5.0 / 5 · Sample rating</div>
+              <p className="relative mt-6 text-base leading-8 tracking-[-0.01em] text-[var(--brand-dark)]">"{testimonial.quote}"</p>
+              <footer className="relative mt-auto flex items-center gap-3 pt-8">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-50 text-xs font-semibold text-[var(--brand-accent-ink)]">
                   {testimonial.name
                     .split(' ')
                     .map((part) => part[0])
                     .join('')}
                 </span>
                 <span>
-                  <span className="block text-sm font-black text-gray-950">{testimonial.name}</span>
-                  <span className="text-[0.62rem] font-black uppercase tracking-[0.18em] text-gray-500">{testimonial.type}</span>
+                  <span className="block text-sm font-semibold text-gray-950">{testimonial.name}</span>
+                  <span className="text-xs text-gray-500">{testimonial.type}</span>
                 </span>
               </footer>
             </blockquote>

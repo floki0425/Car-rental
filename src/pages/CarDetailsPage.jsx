@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import carsData from '../data/fallbackCars'
+import { useSiteContent } from '../lib/siteContent'
 import { getRentalEstimate } from '../lib/pricing'
 import { cx, formatPHP, getTripDetailsFromNavigation, getTripDetailsSearch } from '../lib/utils'
 
@@ -32,9 +32,10 @@ const iconPaths = {
 }
 
 function CarDetailsPage() {
+  const { cars: carsData } = useSiteContent()
   const { id } = useParams()
   const location = useLocation()
-  const car = useMemo(() => carsData.find((item) => item.id === id || item.slug === id) || null, [id])
+  const car = useMemo(() => carsData.find((item) => item.id === id || item.slug === id) || null, [carsData, id])
   const tripDetails = useMemo(() => getTripDetailsFromNavigation(location), [location])
   const tripSearch = useMemo(() => {
     const search = getTripDetailsSearch(tripDetails)
@@ -221,7 +222,7 @@ function CarDetailsPage() {
                 ) : null}
                 <div className="flex justify-between gap-4">
                   <span className="text-gray-500">Rental Option</span>
-                  <span className="font-black text-gray-950">Self Drive or Driver</span>
+                  <span className="font-black text-gray-950">Self Drive</span>
                 </div>
                 <div className="flex justify-between gap-4 border-t border-dashed border-gray-200 pt-4">
                   <span className="text-lg font-black text-gray-950">Estimated Total</span>
@@ -229,7 +230,7 @@ function CarDetailsPage() {
                 </div>
               </div>
               <p className="mt-5 rounded-none bg-gray-100 p-4 text-sm leading-6 text-gray-600">
-                Final pricing may vary by rental duration, delivery, driver option, and add-ons.
+                Final pricing may vary by rental duration, delivery, and add-ons.
               </p>
               <Link
                 to={{ pathname: `/booking/${car.id}`, search: tripSearch }}

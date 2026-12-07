@@ -1,7 +1,8 @@
 import carsData from './fallbackCars'
+import bydEmaxInterior from './byd-emax-inside-1.webp'
 
-export const heroImage = '/hero-bg.png'
-export const whyImage = 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=90'
+export const heroImage = '/hero-bg.webp'
+export const whyImage = bydEmaxInterior
 
 export const services = [
   {
@@ -10,13 +11,13 @@ export const services = [
     icon: 'car',
   },
   {
-    title: 'With Driver',
-    text: 'Professional driver option for business travel, events, and family trips.',
-    icon: 'driver',
+    title: 'Flexible Trips',
+    text: 'Choose a vehicle for business travel, family outings, or weekend trips.',
+    icon: 'car',
   },
   {
-    title: 'Airport Transfers',
-    text: 'Coordinated airport and hotel pickup for smoother arrivals and departures.',
+    title: 'Airport & Hotel Delivery',
+    text: 'Arrange pickup of your rental vehicle at the airport or hotel.',
     icon: 'location',
   },
   {
@@ -27,9 +28,8 @@ export const services = [
 ]
 
 export const categories = [
-  { name: 'Sedan', count: '1 Model', image: carsData[2].image_url },
   { name: 'Electric MPV', count: '1 Model', image: carsData[0].image_url },
-  { name: 'MPV', count: '1 Model', image: carsData[1].image_url },
+  { name: 'MPV', count: '2 Models', image: carsData[1].image_url },
 ]
 
 export const whyChooseUs = [
@@ -44,9 +44,9 @@ export const whyChooseUs = [
     icon: 'shield',
   },
   {
-    title: 'With Driver Option',
-    text: 'Professional chauffeurs available for extra comfort.',
-    icon: 'driver',
+    title: 'Easy Booking',
+    text: 'Send your trip details and get help confirming the right rental.',
+    icon: 'headset',
   },
   {
     title: '24/7 Support',
@@ -76,15 +76,11 @@ export const testimonials = [
 export const faqs = [
   {
     question: 'What documents do I need to rent a car?',
-    answer: 'You will need a valid government ID, a valid driver license for self-drive rentals, and a refundable security deposit.',
-  },
-  {
-    question: 'Can I book a car with a driver?',
-    answer: 'Yes. You can choose either Self Drive or With Driver when submitting a booking inquiry, and our team will confirm availability.',
+    answer: 'You will need a valid government ID, a valid driver’s license, and a refundable security deposit.',
   },
   {
     question: 'Are rates fixed for every booking?',
-    answer: 'Daily rates are shown as a starting guide. Final pricing may vary based on rental duration, delivery location, driver option, and add-ons.',
+    answer: 'Daily rates are shown as a starting guide. Final pricing may vary based on rental duration, delivery location, and add-ons.',
   },
   {
     question: 'How fast will you respond to my inquiry?',

@@ -1,9 +1,8 @@
-function SectionHeader({ eyebrow, title, align = 'left', action }) {
+function SectionHeader({ title, align = 'left', action }) {
   return (
     <div className={`flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between ${align === 'center' ? 'text-center sm:block' : ''}`}>
       <div>
-        <p className="text-[0.65rem] font-black uppercase tracking-[0.36em] text-gray-700">{eyebrow}</p>
-        <h2 className="mt-3 text-3xl font-black tracking-tight text-gray-950 sm:text-4xl">{title}</h2>
+        <h2 className="text-[clamp(2rem,1.5rem+2vw,3.25rem)] font-bold tracking-[-0.035em] text-[var(--brand-dark)]">{title}</h2>
       </div>
       {action}
     </div>

@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { getWhatsAppUrl } from '../lib/contact'
+import { useSiteContent } from '../lib/siteContent'
 
 const steps = [
   ['Inquiry Review', 'Our team validates your details and selected vehicle requirements.'],
@@ -7,8 +9,7 @@ const steps = [
 ]
 
 function ThankYouPage() {
-  const number = import.meta.env.VITE_WHATSAPP_NUMBER || '639000000000'
-
+  const { home } = useSiteContent()
   return (
     <section className="bg-gray-50">
       <div className="container-shell py-16 sm:py-20">
@@ -45,7 +46,7 @@ function ThankYouPage() {
             <h2 className="text-xl font-black">Need a faster response?</h2>
             <p className="mt-1 text-sm leading-6 text-gray-400">Connect directly with our booking support through WhatsApp.</p>
           </div>
-          <a href={`https://wa.me/${number}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-none bg-black px-6 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-gray-800 hover:text-white">
+          <a href={getWhatsAppUrl('', home.whatsAppNumber)} target="_blank" rel="noreferrer" className="primary-button">
             Message on WhatsApp
           </a>
         </div>

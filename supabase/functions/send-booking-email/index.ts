@@ -16,7 +16,7 @@ const corsHeaders = {
 }
 
 const emailPattern = /^[^\s@]+@[^\s@]+.[^\s@]+$/
-const allowedRentalOptions = new Set(['Self Drive', 'With Driver'])
+const allowedRentalOptions = new Set(['Self Drive'])
 const pickupLocationLabels: Record<string, string> = {
   within_ncr: 'WITHIN NCR',
   outside_ncr: 'OUTSIDE NCR',
@@ -73,6 +73,7 @@ const {
   email,
   phone,
   pickup_date,
+  pickup_time,
   return_date,
   pickup_location,
   rental_duration,
@@ -87,6 +88,7 @@ const requiredFields = {
   email,
   phone,
   pickup_date,
+  pickup_time: String(pickup_time || '09:00'),
   return_date,
   pickup_location,
   rental_option,
@@ -100,6 +102,10 @@ for (const [key, value] of Object.entries(requiredFields)) {
 
 if (!emailPattern.test(String(email))) {
   return jsonResponse({ error: 'Invalid email format' }, 400)
+}
+
+if (pickup_time && !/^(0[8-9]|1[0-7]):00$/.test(String(pickup_time))) {
+  return jsonResponse({ error: 'Invalid pickup time' }, 400)
 }
 
 if (!allowedRentalOptions.has(String(rental_option))) {
@@ -157,6 +163,7 @@ const details = {
   car_rate_snapshot: carPrice || null,
   car_price_per_day: carPrice || null,
   pickup_date,
+  pickup_time: String(pickup_time || '09:00'),
   return_date,
   pickup_location: pickupLocation,
   pickup_location_label: pickupLocationLabel,
@@ -189,6 +196,7 @@ const safeFullName = escapeHtml(full_name)
 const safeEmail = escapeHtml(email)
 const safePhone = escapeHtml(phone)
 const safePickupLocation = escapeHtml(pickupLocationLabel)
+const safePickupTime = escapeHtml(String(pickup_time || '09:00'))
 const safeRentalDuration = escapeHtml(rentalDurationLabel)
 const safeRentalOption = escapeHtml(rental_option)
 const safeMessage = escapeHtml(message || '-')
@@ -211,6 +219,7 @@ const customerEmail = await resend.emails.send({
       <li><strong>Rate:</strong> ${safeCarPriceText}</li>
       <li><strong>Rental Duration:</strong> ${safeRentalDuration}</li>
       <li><strong>Pickup Date:</strong> ${escapeHtml(pickup_date)}</li>
+      <li><strong>Pickup Time:</strong> ${safePickupTime}</li>
       <li><strong>Return Date:</strong> ${escapeHtml(return_date)}</li>
       <li><strong>Pickup Location:</strong> ${safePickupLocation}</li>
       <li><strong>Rental Option:</strong> ${safeRentalOption}</li>
@@ -239,6 +248,7 @@ const ownerEmail = await resend.emails.send({
       <li><strong>Rate:</strong> ${safeCarPriceText}</li>
       <li><strong>Rental Duration:</strong> ${safeRentalDuration}</li>
       <li><strong>Pickup Date:</strong> ${escapeHtml(pickup_date)}</li>
+      <li><strong>Pickup Time:</strong> ${safePickupTime}</li>
       <li><strong>Return Date:</strong> ${escapeHtml(return_date)}</li>
       <li><strong>Pickup Location:</strong> ${safePickupLocation}</li>
       <li><strong>Rental Option:</strong> ${safeRentalOption}</li>
