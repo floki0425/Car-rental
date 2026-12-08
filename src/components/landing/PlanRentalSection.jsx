@@ -4,8 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import {
   DEFAULT_PICKUP_LOCATION,
   DEFAULT_RENTAL_DURATION,
-  PICKUP_LOCATION_OPTIONS,
+  PICKUP_CITY_GROUPS,
   PICKUP_LOCATION_VALUES,
+  getPickupCity,
   normalizePickupLocation,
   normalizeRentalDuration,
 } from '../../lib/pricing'
@@ -99,7 +100,6 @@ const formatDateLabel = (dateString) =>
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    year: 'numeric',
   }).format(parseLocalDateString(dateString))
 
 const formatTimeLabel = (time) => {
@@ -235,7 +235,7 @@ function PickupDateField({ value, pickupTime, onOpen }) {
   return (
     <label className="grid gap-3">
       <span className="text-xs font-semibold text-slate-600">
-        Pick-up Date
+        Pickup Date
       </span>
 
       <button
@@ -244,7 +244,7 @@ function PickupDateField({ value, pickupTime, onOpen }) {
         className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 text-left transition-colors hover:border-slate-400 focus-visible:outline-[var(--brand-accent)]"
       >
         <LandingIcon name="calendar" className="h-5 w-5 shrink-0 text-gray-700" />
-        <span className="min-w-0 flex-1 text-sm font-semibold text-gray-900">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900">
           {formatDateLabel(value)} · {formatTimeLabel(pickupTime)}
         </span>
         <FieldChevron />
@@ -283,22 +283,25 @@ function PickupLocationField({ value, onChange }) {
   return (
     <label className="grid gap-3">
       <span className="text-xs font-semibold text-slate-600">
-        Pick-up Location
+        Pickup City
       </span>
 
       <span className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 transition-colors focus-within:border-orange-600 focus-within:ring-2 focus-within:ring-orange-200">
         <LandingIcon name="location" className="h-5 w-5 shrink-0 text-gray-700" />
 
         <select
-          name="pickup_location"
-          value={normalizePickupLocation(value)}
+          name="pickup_city"
+          value={value || ''}
           onChange={onChange}
           className="min-w-0 flex-1 appearance-none bg-transparent text-sm font-semibold text-gray-900 outline-none"
         >
-          {PICKUP_LOCATION_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
+          <option value="">Select a city</option>
+          {PICKUP_CITY_GROUPS.map((group) => (
+            <optgroup key={group.label} label={group.label}>
+              {group.cities.map((city) => (
+                <option key={city.value} value={city.value}>{city.label}</option>
+              ))}
+            </optgroup>
           ))}
         </select>
 
@@ -932,16 +935,23 @@ function PlanRentalSection({ tripDetails, setTripDetails }) {
   }
 
   const handleTripChange = (event) => {
-    const { name, value } = event.target
+    const { value } = event.target
+    // Choosing a city also sets its rate zone; everything else prices from the zone.
+    const isCity = event.target.name === 'pickup_city'
+    const name = isCity ? 'pickup_location' : event.target.name
+    const city = isCity ? getPickupCity(value) : null
 
     setTripDetails((prev) => {
       const currentDetails = prev || {}
       const nextValue =
-        name === 'pickup_location' ? normalizePickupLocation(value) : value
+        name === 'pickup_location'
+          ? city?.zone || normalizePickupLocation(currentDetails.pickup_location)
+          : value
       const nextDetails = {
         ...currentDetails,
         [name]: nextValue,
       }
+      if (isCity) nextDetails.pickup_city = city?.value || ''
 
       if (name === 'pickup_location') {
         nextDetails.rental_duration = normalizeRentalDuration(
@@ -986,10 +996,10 @@ function PlanRentalSection({ tripDetails, setTripDetails }) {
       <div className="mx-auto w-full max-w-6xl rounded-[24px] bg-white px-5 py-6 shadow-[0_18px_50px_rgba(5,13,31,0.16)] sm:px-7 sm:py-7 lg:px-8">
         <form
           onSubmit={handleTripSearch}
-          className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end lg:justify-center"
+          className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-[1.1fr_1.2fr_0.9fr_auto] lg:items-end lg:justify-center"
         >
           <PickupLocationField
-            value={effectiveTripDetails.pickup_location}
+            value={effectiveTripDetails.pickup_city}
             onChange={handleTripChange}
           />
 

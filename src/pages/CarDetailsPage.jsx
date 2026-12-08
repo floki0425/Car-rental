@@ -207,7 +207,7 @@ function CarDetailsPage() {
                 {pricing.isDynamic ? (
                   <>
                     <div className="flex justify-between gap-4">
-                      <span className="text-gray-500">Pickup Location</span>
+                      <span className="text-gray-500">Rate Area</span>
                       <span className="text-right font-black text-gray-950">
                         {pricing.locationLabel}
                       </span>

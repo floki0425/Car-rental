@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { formatPeso, getEstimatedRentalTotal } from '../../lib/rentalPricing'
-import { PICKUP_LOCATION_OPTIONS } from '../../lib/pricing'
+import { PICKUP_LOCATION_OPTIONS, getPickupCity } from '../../lib/pricing'
 import { cleanTripDetails, getTripDetailsSearch } from '../../lib/utils'
 import LandingIcon from './LandingIcon'
 
@@ -79,7 +79,7 @@ function PopularCarsSection({ cars, tripDetails = {}, hasSearched = false }) {
   const search = getTripDetailsSearch(tripDetails)
   const tripSearch = search ? `?${search}` : ''
   const tripState = { tripDetails: cleanDetails }
-  const pickupLocation = PICKUP_LOCATION_OPTIONS.find(
+  const pickupLocation = getPickupCity(cleanDetails.pickup_city)?.label || PICKUP_LOCATION_OPTIONS.find(
     (option) => option.value === cleanDetails.pickup_location,
   )?.label
   const [pickupHour = '09'] = String(cleanDetails.pickup_time || '09:00').split(':')

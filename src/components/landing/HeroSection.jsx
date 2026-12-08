@@ -31,7 +31,7 @@ function HeroSection({ children, heroImage, heroHighlights, title, description }
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(17,27,47,0.92)_0%,rgba(17,27,47,0.70)_38%,rgba(17,27,47,0.20)_78%,rgba(17,27,47,0.12)_100%)]" />
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(17,27,47,0.72)_0%,rgba(17,27,47,0.04)_62%)]" />
 
-        <div className="container-shell relative z-10 flex min-h-[740px] flex-col justify-between pb-7 pt-16 sm:min-h-[760px] sm:pb-9 sm:pt-20 lg:min-h-[730px] lg:pt-24">
+        <div className="container-shell relative z-10 flex flex-col justify-between pb-4 pt-12 sm:min-h-[760px] sm:pb-9 sm:pt-20 lg:min-h-[730px] lg:pt-24">
           <div className="max-w-[720px]">
           <h1 data-hero-title className="max-w-[15ch] text-[clamp(2.8rem,2rem+3.4vw,5.25rem)] font-bold leading-[1.06] tracking-[-0.04em] text-white [text-wrap:balance]">
             {title || 'Drive comfortably. Arrive confidently.'}
@@ -56,7 +56,7 @@ function HeroSection({ children, heroImage, heroHighlights, title, description }
           </div>
 
           {children ? (
-            <div className="relative z-20 mt-12 w-full">
+            <div className="relative z-20 mt-10 w-full sm:mt-12">
               {children}
             </div>
           ) : null}

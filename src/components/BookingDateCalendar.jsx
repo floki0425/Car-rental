@@ -72,7 +72,7 @@ function BookingDateCalendar({ pickupDate, returnDate, reservations, onChange, d
               onClick={() => chooseDate(value)}
               aria-label={new Intl.DateTimeFormat('en-US', { dateStyle: 'full' }).format(date)}
               aria-pressed={selected}
-              className={`aspect-square min-h-10 rounded-lg text-sm font-bold transition sm:min-h-11 ${selected ? 'bg-[var(--brand-dark)] text-white' : 'text-gray-800 hover:bg-orange-50'} ${outsideMonth ? 'opacity-50' : ''} disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 disabled:opacity-60`}
+              className={`h-10 rounded-lg text-sm font-bold tabular-nums transition sm:h-11 ${selected ? 'bg-[var(--brand-dark)] text-white' : 'text-gray-800 hover:bg-orange-50'} ${outsideMonth ? 'opacity-50' : ''} disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 disabled:opacity-60`}
             >
               {date.getDate()}
             </button>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { isCarBooked } from '../src/lib/availability.js'
-import { getExpectedReturnDate, getRentalEstimate } from '../src/lib/pricing.js'
+import { PICKUP_CITY_GROUPS, getExpectedReturnDate, getPickupCity, getRentalEstimate } from '../src/lib/pricing.js'
 import { isValidDate } from '../server/booking.js'
 
 const reservations = [
@@ -35,4 +35,34 @@ test('expected return date follows pickup time and duration', () => {
   assert.equal(getExpectedReturnDate({ ...trip, rental_duration: '24_hours', duration_days: 3 }), '2026-12-13')
   assert.equal(getExpectedReturnDate({ ...trip, pickup_time: '14:00', rental_duration: '24_hours', duration_days: '2', add_half_day: true }), '2026-12-13')
   assert.equal(getExpectedReturnDate({ ...trip, rental_duration: '24_hours', duration_days: '' }), null)
+})
+
+test('inquiry requires a pickup address', async () => {
+  const { POST } = await import('../api/inquiry.js')
+  const body = {
+    full_name: 'Juan', email: 'juan@example.com', phone: '0900', car_slug: 'xpander',
+    pickup_city: 'makati', rental_duration: '24_hours', pickup_address: '  ',
+  }
+  const response = await POST(new Request('http://x/api/inquiry', { method: 'POST', body: JSON.stringify(body) }), {})
+  assert.equal(response.status, 400)
+  assert.match((await response.json()).error, /pickup address/)
+})
+
+test('pickup cities map to the existing rate zones', () => {
+  const cities = PICKUP_CITY_GROUPS.flatMap((group) => group.cities)
+  assert.equal(new Set(cities.map((city) => city.value)).size, cities.length)
+  assert.equal(getPickupCity('makati').zone, 'within_ncr')
+  assert.equal(getPickupCity('antipolo').zone, 'outside_ncr')
+  assert.equal(getPickupCity('baguio').zone, 'any_point_luzon')
+  assert.equal(getPickupCity('within_ncr'), null)
+})
+
+test('inquiry rejects an unknown city and 12 hours in Luzon', async () => {
+  const { POST } = await import('../api/inquiry.js')
+  const send = (extra) => POST(new Request('http://x/api/inquiry', { method: 'POST', body: JSON.stringify({
+    full_name: 'Juan', email: 'juan@example.com', phone: '0900', car_slug: 'xpander',
+    pickup_location: 'within_ncr', rental_duration: '24_hours', pickup_address: 'NAIA', ...extra,
+  }) }), {})
+  assert.equal((await send({ pickup_city: 'atlantis' })).status, 400)
+  assert.equal((await send({ pickup_city: 'baguio', rental_duration: '12_hours' })).status, 400)
 })

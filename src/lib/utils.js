@@ -20,6 +20,7 @@ export const getTodayInManila = () => {
 }
 
 export const tripDetailFields = [
+  'pickup_city',
   'pickup_location',
   'pickup_date',
   'pickup_time',
@@ -51,6 +52,7 @@ export const getTripDetailsFromSearch = (search = '') => {
   const params = new URLSearchParams(search)
 
   return cleanTripDetails({
+    pickup_city: params.get('pickup_city'),
     pickup_location: params.get('pickup_location'),
     pickup_date: params.get('pickup_date'),
     pickup_time: params.get('pickup_time'),

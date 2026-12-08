@@ -5,9 +5,9 @@ export const PICKUP_LOCATION_VALUES = {
 }
 
 export const PICKUP_LOCATION_OPTIONS = [
-  { value: PICKUP_LOCATION_VALUES.withinNcr, label: 'WITHIN NCR' },
-  { value: PICKUP_LOCATION_VALUES.outsideNcr, label: 'OUTSIDE NCR' },
-  { value: PICKUP_LOCATION_VALUES.anyPointLuzon, label: 'ANY POINT OF LUZON' },
+  { value: PICKUP_LOCATION_VALUES.withinNcr, label: 'Within NCR' },
+  { value: PICKUP_LOCATION_VALUES.outsideNcr, label: 'Outside NCR' },
+  { value: PICKUP_LOCATION_VALUES.anyPointLuzon, label: 'Any point of Luzon' },
 ]
 
 export const RENTAL_DURATION_VALUES = {
@@ -251,3 +251,35 @@ export const getExpectedReturnDate = ({ pickup_date, pickup_time = '09:00', rent
   const halfDay = add_half_day === true || add_half_day === 'true'
   return new Date(Date.UTC(year, month - 1, day + Number(duration_days), hour + (halfDay ? 12 : 0))).toISOString().slice(0, 10)
 }
+
+// Real pickup cities. Each group charges one of the three existing rate zones.
+const cityGroup = (label, zone, cities) => ({
+  label,
+  zone,
+  cities: cities.map((city) => ({
+    value: city.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    label: city,
+    zone,
+  })),
+})
+
+export const PICKUP_CITY_GROUPS = [
+  cityGroup('Metro Manila', PICKUP_LOCATION_VALUES.withinNcr, [
+    'Caloocan', 'Las Piñas', 'Makati', 'Malabon', 'Mandaluyong', 'Manila', 'Marikina', 'Muntinlupa',
+    'Navotas', 'Parañaque', 'Pasay', 'Pasig', 'Pateros', 'Quezon City', 'San Juan', 'Taguig', 'Valenzuela',
+  ]),
+  cityGroup('Bulacan', PICKUP_LOCATION_VALUES.outsideNcr, ['Malolos', 'Meycauayan', 'San Jose del Monte']),
+  cityGroup('Cavite', PICKUP_LOCATION_VALUES.outsideNcr, ['Bacoor', 'Dasmariñas', 'Imus', 'Tagaytay']),
+  cityGroup('Laguna', PICKUP_LOCATION_VALUES.outsideNcr, ['Biñan', 'Calamba', 'San Pedro', 'Santa Rosa']),
+  cityGroup('Rizal', PICKUP_LOCATION_VALUES.outsideNcr, ['Antipolo', 'Cainta', 'Taytay']),
+  cityGroup('Rest of Luzon', PICKUP_LOCATION_VALUES.anyPointLuzon, [
+    'Angeles', 'Baguio', 'Batangas City', 'Clark', 'Dagupan', 'Legazpi', 'Lipa', 'Naga',
+    'Olongapo', 'San Fernando, La Union', 'San Fernando, Pampanga', 'Tarlac City', 'Other Luzon city',
+  ]),
+]
+
+const pickupCities = Object.fromEntries(
+  PICKUP_CITY_GROUPS.flatMap((group) => group.cities).map((city) => [city.value, city]),
+)
+
+export const getPickupCity = (value) => pickupCities[String(value || '')] || null

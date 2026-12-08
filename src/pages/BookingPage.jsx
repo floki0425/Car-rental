@@ -5,10 +5,12 @@ import { useSiteContent } from '../lib/siteContent'
 import {
   DEFAULT_PICKUP_LOCATION,
   DEFAULT_RENTAL_DURATION,
+  PICKUP_CITY_GROUPS,
   PICKUP_LOCATION_OPTIONS,
   RENTAL_DURATION_OPTIONS,
   getAvailableRentalDurationOptions,
   getExpectedReturnDate,
+  getPickupCity,
   getRentalEstimate,
   normalizePickupLocation,
   normalizeRentalDuration,
@@ -25,7 +27,9 @@ const initialState = {
   pickup_date: '',
   pickup_time: '09:00',
   return_date: '',
+  pickup_city: '',
   pickup_location: DEFAULT_PICKUP_LOCATION,
+  pickup_address: '',
   rental_duration: DEFAULT_RENTAL_DURATION,
   duration_days: '',
   add_half_day: false,
@@ -38,7 +42,8 @@ const requiredFieldMessages = {
   phone: 'Please fill up the Phone Number field.',
   pickup_date: 'Please select a Pick-up Date.',
   return_date: 'Please select a Return Date.',
-  pickup_location: 'Please select a Pick-up Location.',
+  pickup_city: 'Please select a Pickup City.',
+  pickup_address: 'Please enter the Pickup Address.',
   rental_duration: 'Please select a Rental Duration.',
 }
 
@@ -56,7 +61,9 @@ const fallbackErrorMessage =
   'Something went wrong while sending your inquiry. Please try again.'
 
 function normalizeFormState(values = {}) {
-  const pickupLocation = normalizePickupLocation(
+  // The chosen city decides the rate zone.
+  const city = getPickupCity(values.pickup_city)
+  const pickupLocation = city?.zone || normalizePickupLocation(
     values.pickup_location || DEFAULT_PICKUP_LOCATION,
   )
   const rentalDuration = normalizeRentalDuration(
@@ -71,7 +78,9 @@ function normalizeFormState(values = {}) {
     pickup_date: values.pickup_date || '',
     pickup_time: values.pickup_time || '09:00',
     return_date: values.return_date || '',
+    pickup_city: city?.value || '',
     pickup_location: pickupLocation,
+    pickup_address: values.pickup_address || '',
     rental_duration: rentalDuration,
     duration_days: values.duration_days || '',
     add_half_day: values.add_half_day === true || values.add_half_day === 'true',
@@ -106,8 +115,8 @@ function mapBookingErrorMessage(errorMessage) {
 
 function FormSection({ title, children }) {
   return (
-    <fieldset className="grid gap-4 border-t border-gray-200 pt-6 first:border-t-0 first:pt-0">
-      <legend className="mb-4 text-xl font-black text-gray-950">{title}</legend>
+    <fieldset className="grid gap-4 border-t border-gray-200 pt-8 first:border-t-0 first:pt-0">
+      <legend className="float-left w-full text-xl font-black text-gray-950">{title}</legend>
       {children}
     </fieldset>
   )
@@ -206,6 +215,7 @@ function BookingPage() {
     ? getEstimatedRentalTotal(car, form)
     : null
   const estimatedTotal = isInvalidDates ? 0 : (tripEstimate?.total ?? pricing.total)
+  const selectedCity = getPickupCity(form.pickup_city)
   const isBooked = Boolean(form.pickup_date && form.return_date && reservations.some((block) =>
     block.pickup_date <= form.return_date && block.return_date >= form.pickup_date))
 
@@ -219,7 +229,9 @@ function BookingPage() {
       `Vehicle: ${car?.name || 'Selected car'}`,
       `Pickup: ${form.pickup_date} at ${form.pickup_time}`,
       `Return: ${form.return_date}`,
-      `Location: ${locationLabel}`,
+      `Pickup city: ${getPickupCity(form.pickup_city)?.label || '-'}`,
+      `Rate area: ${locationLabel}`,
+      `Pickup address: ${form.pickup_address.trim()}`,
       `Rental duration: ${pricing.durationLabel}`,
       `Name: ${form.full_name.trim()}`,
       `Phone: ${form.phone.trim()}`,
@@ -294,7 +306,9 @@ function BookingPage() {
         pickup_date: form.pickup_date,
         pickup_time: form.pickup_time,
         return_date: form.return_date,
+        pickup_city: form.pickup_city,
         pickup_location: form.pickup_location,
+        pickup_address: form.pickup_address.trim(),
         rental_duration: pricing.duration,
         duration_days: form.duration_days || undefined,
         add_half_day: form.add_half_day,
@@ -327,9 +341,7 @@ function BookingPage() {
     <section className="bg-gray-50">
       <div className="container-shell py-12 sm:py-16">
         <div className="max-w-3xl">
-          <p className="section-eyebrow">Booking Request</p>
-
-          <h1 className="mt-4 section-title">Complete Your Inquiry</h1>
+          <h1 className="section-title">Complete Your Inquiry</h1>
 
           <p className="mt-4 text-base leading-8 text-gray-600">
             {car
@@ -387,86 +399,101 @@ function BookingPage() {
               </FormSection>
 
               <FormSection title="Trip Details">
-                <BookingDateCalendar
-                  pickupDate={form.pickup_date}
-                  returnDate={form.return_date}
-                  reservations={reservations}
-                  disabled={availabilityLoading || availabilityError}
-                  allowSameDay={form.rental_duration === '12_hours' && Number(form.pickup_time.slice(0, 2)) < 12}
-                  onChange={(pickupDate, returnDate) => setForm((current) => ({
-                    ...current,
-                    pickup_date: pickupDate,
-                    return_date: returnDate,
-                    duration_days: returnDate
-                      ? Math.max(1, Math.round((Date.parse(returnDate) - Date.parse(pickupDate)) / 86400000))
-                      : '',
-                    add_half_day: false,
-                  }))}
-                />
-                {availabilityError ? <p role="status" className="text-sm text-amber-800">Live availability could not be loaded. Please contact us on WhatsApp while the booking calendar is unavailable.</p> : null}
-                {isBooked ? <p role="alert" className="text-sm font-bold text-red-700">This car is booked for the selected dates. Choose another date range.</p> : null}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Pickup City">
+                    <select
+                      required
+                      name="pickup_city"
+                      value={form.pickup_city}
+                      onChange={handleChange}
+                      className="premium-input"
+                    >
+                      <option value="">Select a city</option>
+                      {PICKUP_CITY_GROUPS.map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {group.cities.map((city) => (
+                            <option key={city.value} value={city.value}>{city.label}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </Field>
 
-                <Field label="Pickup Time">
-                  <select
-                    name="pickup_time"
-                    value={form.pickup_time}
-                    onChange={handleChange}
-                    className="premium-input"
-                  >
-                    {Array.from({ length: 10 }, (_, index) => {
-                      const hour = index + 8
-                      const value = `${String(hour).padStart(2, '0')}:00`
-                      const label = `${hour > 12 ? hour - 12 : hour}:00 ${hour >= 12 ? 'PM' : 'AM'}`
+                  <Field label="Pickup Address">
+                    <input
+                      required
+                      name="pickup_address"
+                      value={form.pickup_address}
+                      onChange={handleChange}
+                      maxLength={200}
+                      autoComplete="street-address"
+                      placeholder="e.g. NAIA Terminal 3, Pasay"
+                      className="premium-input"
+                    />
+                  </Field>
+                </div>
 
-                      return <option key={value} value={value}>{label}</option>
-                    })}
-                  </select>
-                </Field>
-
-                <Field label="Pickup Location">
-                  <select
-                    required
-                    name="pickup_location"
-                    value={form.pickup_location}
-                    onChange={handleChange}
-                    className="premium-input"
-                  >
-                    {PICKUP_LOCATION_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              </FormSection>
-
-              <FormSection title="Rental Details">
-                <Field label="Rental Duration">
-                  <select
-                    required
-                    name="rental_duration"
-                    value={pricing.duration}
-                    onChange={handleChange}
-                    className="premium-input"
-                  >
-                    {RENTAL_DURATION_OPTIONS.map((option) => {
-                      const isAvailable = availableDurationOptions.some(
-                        (durationOption) =>
-                          durationOption.value === option.value,
-                      )
-
-                      return (
+                {/* Duration and time come before the dates: they decide which dates can be picked. */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Rental Duration">
+                    <select
+                      required
+                      name="rental_duration"
+                      value={pricing.duration}
+                      onChange={handleChange}
+                      className="premium-input"
+                    >
+                      {RENTAL_DURATION_OPTIONS.map((option) => (
                         <option
                           key={option.value}
                           value={option.value}
-                          disabled={!isAvailable}
+                          disabled={!availableDurationOptions.some((durationOption) => durationOption.value === option.value)}
                         >
                           {option.label}
                         </option>
-                      )
-                    })}
-                  </select>
-                </Field>
+                      ))}
+                    </select>
+                  </Field>
+
+                  <Field label="Pickup Time">
+                    <select
+                      name="pickup_time"
+                      value={form.pickup_time}
+                      onChange={handleChange}
+                      className="premium-input"
+                    >
+                      {Array.from({ length: 10 }, (_, index) => {
+                        const hour = index + 8
+                        const value = `${String(hour).padStart(2, '0')}:00`
+                        const label = `${hour > 12 ? hour - 12 : hour}:00 ${hour >= 12 ? 'PM' : 'AM'}`
+
+                        return <option key={value} value={value}>{label}</option>
+                      })}
+                    </select>
+                  </Field>
+                </div>
+
+                <div className="grid gap-2">
+                  <p className="text-sm font-semibold text-gray-700">Pickup and Return Dates</p>
+                  <BookingDateCalendar
+                    pickupDate={form.pickup_date}
+                    returnDate={form.return_date}
+                    reservations={reservations}
+                    disabled={availabilityLoading}
+                    allowSameDay={form.rental_duration === '12_hours' && Number(form.pickup_time.slice(0, 2)) < 12}
+                    onChange={(pickupDate, returnDate) => setForm((current) => ({
+                      ...current,
+                      pickup_date: pickupDate,
+                      return_date: returnDate,
+                      duration_days: returnDate
+                        ? Math.max(1, Math.round((Date.parse(returnDate) - Date.parse(pickupDate)) / 86400000))
+                        : '',
+                      add_half_day: false,
+                    }))}
+                  />
+                </div>
+                {availabilityError ? <p role="status" className="text-sm leading-6 text-amber-800">We couldn’t check live availability right now. You can still choose your dates; our team will confirm them with you.</p> : null}
+                {isBooked ? <p role="alert" className="text-sm font-bold text-red-700">This car is booked for the selected dates. Choose another date range.</p> : null}
               </FormSection>
 
               <FormSection title="Special Requests">
@@ -492,10 +519,16 @@ function BookingPage() {
               </div>
             ) : null}
 
+            {/* On small screens the summary sits below the form, so repeat the total beside the action. */}
+            <div className="mt-8 flex items-baseline justify-between gap-4 border-t border-gray-200 pt-5 lg:hidden">
+              <span className="text-sm font-semibold text-gray-600">Estimated Total</span>
+              <span className="text-xl font-black tabular-nums text-gray-950">{formatPHP(estimatedTotal)}</span>
+            </div>
+
             <button
               type="submit"
               disabled={submitting}
-              className="primary-button mt-8 w-full py-4 text-base disabled:cursor-not-allowed disabled:opacity-70"
+              className="primary-button mt-4 w-full lg:mt-8 py-4 text-base disabled:cursor-not-allowed disabled:opacity-70"
             >
               {submitting ? 'Submitting...' : 'Submit Booking Inquiry'}
             </button>
@@ -516,9 +549,7 @@ function BookingPage() {
               ) : null}
 
               <div className="p-6">
-                <p className="section-eyebrow">Selected Vehicle</p>
-
-                <h2 className="mt-3 text-3xl font-black tracking-tight text-gray-950">
+                <h2 className="text-3xl font-black tracking-tight text-gray-950">
                   {car?.name || 'Selected Car'}
                 </h2>
 
@@ -538,9 +569,16 @@ function BookingPage() {
                     </span>
                   </div>
 
+                  {selectedCity ? (
+                    <div className="flex justify-between gap-4">
+                      <span className="text-gray-500">Pickup City</span>
+                      <span className="text-right font-black text-gray-950">{selectedCity.label}</span>
+                    </div>
+                  ) : null}
+
                   {pricing.isDynamic ? (
                     <div className="flex justify-between gap-4">
-                      <span className="text-gray-500">Pickup Location</span>
+                      <span className="text-gray-500">Rate Area</span>
                       <span className="text-right font-black text-gray-950">
                         {pricing.locationLabel}
                       </span>

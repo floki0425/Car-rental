@@ -1,4 +1,4 @@
-import { getExpectedReturnDate, getRentalEstimate } from '../src/lib/pricing.js'
+import { getExpectedReturnDate, getPickupCity, getRentalEstimate } from '../src/lib/pricing.js'
 import { getEstimatedRentalTotal } from '../src/lib/rentalPricing.js'
 import { getDatabase, getManilaToday, getPublishedCar, isValidDate, json } from '../server/booking.js'
 
@@ -14,6 +14,7 @@ export async function POST(request, env) {
     const phone = String(body.phone || '').trim().slice(0, 50)
     const message = String(body.message || '').trim().slice(0, 2000)
     const carSlug = String(body.car_slug || '').trim()
+    const pickupAddress = String(body.pickup_address || '').trim().slice(0, 200)
     const pickupDate = String(body.pickup_date || '')
     const returnDate = String(body.return_date || '')
     const pickupTime = String(body.pickup_time || '09:00')
@@ -21,10 +22,14 @@ export async function POST(request, env) {
     if (!name || !emailPattern.test(email) || !phone || !/^[a-z0-9-]+$/.test(carSlug)) {
       return json({ error: 'Please enter your name, valid email, phone, and car.' }, 400)
     }
-    if (!['within_ncr', 'outside_ncr', 'any_point_luzon'].includes(body.pickup_location) ||
-        !['12_hours', '24_hours'].includes(body.rental_duration)) {
-      return json({ error: 'Please choose a pickup location and rental duration.' }, 400)
+    // The rate zone comes from the city list, never from the browser.
+    const city = getPickupCity(body.pickup_city)
+    const pickupLocation = city?.zone
+    if (!city || !['12_hours', '24_hours'].includes(body.rental_duration) ||
+        (pickupLocation === 'any_point_luzon' && body.rental_duration !== '24_hours')) {
+      return json({ error: 'Please choose a pickup city and rental duration.' }, 400)
     }
+    if (!pickupAddress) return json({ error: 'Please enter the pickup address.' }, 400)
     if (!isValidDate(pickupDate) || !isValidDate(returnDate) || pickupDate < getManilaToday() || returnDate < pickupDate) {
       return json({ error: 'Please choose valid future rental dates.' }, 400)
     }
@@ -34,7 +39,7 @@ export async function POST(request, env) {
     if (durationDays !== null && (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365)) {
       return json({ error: 'Invalid rental duration.' }, 400)
     }
-    if (addHalfDay && (body.rental_duration !== '24_hours' || body.pickup_location === 'any_point_luzon')) {
+    if (addHalfDay && (body.rental_duration !== '24_hours' || pickupLocation === 'any_point_luzon')) {
       return json({ error: 'The 12-hour add-on is not available for this trip.' }, 400)
     }
     const expectedReturnDate = getExpectedReturnDate({
@@ -53,10 +58,10 @@ export async function POST(request, env) {
     if (blocks.error) throw blocks.error
     if (blocks.data?.length) return json({ error: 'This car is booked for the selected dates. Please choose different dates.' }, 409)
 
-    const estimate = getRentalEstimate(car, body.pickup_location, body.rental_duration, pickupDate, returnDate)
+    const estimate = getRentalEstimate(car, pickupLocation, body.rental_duration, pickupDate, returnDate)
     const tripEstimate = durationDays !== null && body.rental_duration === '24_hours'
       ? getEstimatedRentalTotal(car, {
-        pickup_location: body.pickup_location, duration_days: durationDays, add_half_day: addHalfDay,
+        pickup_location: pickupLocation, duration_days: durationDays, add_half_day: addHalfDay,
       })
       : null
     const estimatedTotal = tripEstimate?.total ?? estimate.total
@@ -71,7 +76,9 @@ export async function POST(request, env) {
       'New Hoppins booking inquiry', '',
       `Name: ${name}`, `Email: ${email}`, `Phone: ${phone}`,
       `Car: ${car.name}`, `Pickup: ${pickupDate} at ${pickupTime}`,
-      `Return: ${returnDate}`, `Location: ${estimate.locationLabel}`,
+      `Return: ${returnDate}`, `Rate area: ${estimate.locationLabel}`,
+      `Pickup city: ${city.label}`,
+      `Pickup address: ${pickupAddress}`,
       `Duration: ${durationDays || estimate.periods} day(s)${addHalfDay ? ' + 12 hours' : ''}`,
       `Estimated total: PHP ${estimatedTotal.toLocaleString('en-PH')}`,
       `Message: ${message || '-'}`, '',
