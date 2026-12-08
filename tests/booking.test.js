@@ -3,6 +3,7 @@ import test from 'node:test'
 import { isCarBooked } from '../src/lib/availability.js'
 import { PICKUP_CITY_GROUPS, getExpectedReturnDate, getPickupCity, getRentalEstimate } from '../src/lib/pricing.js'
 import { createInquiryReference, isValidDate } from '../server/booking.js'
+import { isFilled } from '../src/lib/utils.js'
 
 const reservations = [
   { car_slug: 'sealion-6', pickup_date: '2026-12-06', return_date: '2026-12-20' },
@@ -26,6 +27,13 @@ test('published Sanity rates override local fallback rates', () => {
 test('inquiry reference is dated and readable', () => {
   const reference = createInquiryReference('2026-12-09')
   assert.match(reference, /^HOP-261209-[A-HJKMNP-Z2-9]{4}$/)
+})
+
+test('bracketed Sanity text counts as an unfilled placeholder', () => {
+  assert.equal(isFilled('[Replace with the deposit amount]'), false)
+  assert.equal(isFilled('  '), false)
+  assert.equal(isFilled(null), false)
+  assert.equal(isFilled('₱5,000 [refundable]'), true)
 })
 
 test('invalid calendar dates are rejected', () => {

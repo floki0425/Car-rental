@@ -1,6 +1,8 @@
 import { useSiteContent } from '../lib/siteContent'
+import { isFilled } from '../lib/utils'
 
-const formatList = (items) => (items || []).map((item) => String(item).trim()).filter(Boolean).join(' · ')
+const formatList = (items) => (items || []).filter(isFilled).map((item) => String(item).trim()).join(' · ')
+const formatText = (value) => (isFilled(value) ? String(value).trim() : '')
 
 // Each fact is shown only once the business has filled it in. In local development the empty
 // ones appear as dashed placeholders, so the owner can see where they will go.
@@ -9,9 +11,9 @@ function RentalPolicies({ className = '' }) {
   const policies = home.rentalPolicies || {}
   const rows = [
     ['What the rate includes', formatList(policies.rateIncludes)],
-    ['Security deposit', String(policies.securityDeposit || '').trim()],
+    ['Security deposit', formatText(policies.securityDeposit)],
     ['Payment methods', formatList(policies.paymentMethods)],
-    ['Cancellation', String(policies.cancellationPolicy || '').trim()],
+    ['Cancellation', formatText(policies.cancellationPolicy)],
   ].filter(([, value]) => value || import.meta.env.DEV)
 
   if (!rows.length) return null

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { getWhatsAppUrl } from '../../lib/contact'
 import { useSiteContent } from '../../lib/siteContent'
+import { isFilled } from '../../lib/utils'
 
 function FinalCtaSection({ title, description }) {
   const { home } = useSiteContent()
@@ -10,7 +11,7 @@ function FinalCtaSection({ title, description }) {
         <div className="overflow-hidden rounded-[30px] bg-[var(--brand-dark)] px-6 py-16 text-center text-white sm:px-10 sm:py-20 lg:px-16">
           <h2 className="text-[clamp(2.25rem,1.6rem+2.4vw,3.75rem)] font-bold tracking-[-0.035em] [text-wrap:balance]">{title || 'Ready to book your ride?'}</h2>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-slate-200">
-            {description || 'Pick a car and your dates. Our team confirms availability and the final rate with you on WhatsApp before anything is reserved.'}
+            {(isFilled(description) && description) || 'Pick a car and your dates. Our team confirms availability and the final rate with you on WhatsApp before anything is reserved.'}
           </p>
           <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
             <Link

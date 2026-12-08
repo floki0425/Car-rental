@@ -23,7 +23,7 @@ export const homePageType = defineType({
     defineField({ name: 'faqTitle', title: 'FAQ heading', type: 'string' }),
     defineField({ name: 'faqText', title: 'FAQ introduction', type: 'text', rows: 2 }),
     defineField({ name: 'ctaTitle', title: 'Final call to action heading', type: 'string' }),
-    defineField({ name: 'ctaText', title: 'Final call to action text', type: 'text', rows: 2 }),
+    defineField({ name: 'ctaText', title: 'Final call to action text', description: 'Text in [square brackets] is a placeholder: it stays hidden on the website until you replace it.', type: 'text', rows: 2 }),
     defineField({ name: 'footerDescription', title: 'Footer description', type: 'text', rows: 2 }),
     textCard('heroHighlights', 'Hero highlights', [
       defineField({ name: 'title', type: 'string' }),
@@ -41,11 +41,11 @@ export const homePageType = defineType({
       defineField({ name: 'text', type: 'text', rows: 2 }),
       defineField({ name: 'icon', type: 'string' }),
     ]),
-    textCard('testimonials', 'Testimonials', [
+    { ...textCard('testimonials', 'Testimonials', [
       defineField({ name: 'quote', type: 'text', rows: 3 }),
       defineField({ name: 'name', type: 'string' }),
       defineField({ name: 'type', title: 'Customer type', type: 'string' }),
-    ]),
+    ]), description: 'Use real customer reviews only. Reviews with a name or quote in [square brackets] stay hidden on the website.' },
     textCard('faqs', 'FAQs', [
       defineField({ name: 'question', type: 'string' }),
       defineField({ name: 'answer', type: 'text', rows: 3 }),
@@ -53,7 +53,7 @@ export const homePageType = defineType({
     defineField({
       name: 'rentalPolicies',
       title: 'Rental terms',
-      description: 'Shown beside the booking summary on car and booking pages. Leave a field empty to hide it.',
+      description: 'Shown beside the booking summary on car and booking pages. Empty fields and text in [square brackets] stay hidden on the website until you replace them.',
       type: 'object',
       options: { collapsible: true },
       fields: [

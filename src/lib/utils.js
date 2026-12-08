@@ -5,6 +5,12 @@
     maximumFractionDigits: 0,
   }).format(Number(value || 0))
 
+// Sanity text in [square brackets] is a placeholder for the client to replace; the site treats it as empty.
+export const isFilled = (value) => {
+  const text = String(value ?? '').trim()
+  return Boolean(text) && !text.startsWith('[')
+}
+
 export const cx = (...classes) => classes.filter(Boolean).join(' ')
 
 export const getTodayInManila = () => {

@@ -11,7 +11,7 @@ import TestimonialsSection from '../components/landing/TestimonialsSection'
 import WhyChooseUsSection from '../components/landing/WhyChooseUsSection'
 import { useSiteContent } from '../lib/siteContent'
 import { isCarBooked, useReservations } from '../lib/availability'
-import { getTripDetailsFromNavigation } from '../lib/utils'
+import { getTripDetailsFromNavigation, isFilled } from '../lib/utils'
 import {
   categories,
   conciergeStandards,
@@ -42,6 +42,9 @@ function LandingPage() {
     heroTitle,
     heroText,
   } = home
+  const realTestimonials = publishedTestimonials === testimonials
+    ? []
+    : (publishedTestimonials || []).filter((item) => isFilled(item.quote) && isFilled(item.name))
   const hasSearched = location.hash === '#popular-cars' && Boolean(location.search)
   const displayedTripDetails = hasSearched
     ? getTripDetailsFromNavigation(location)
@@ -65,8 +68,8 @@ function LandingPage() {
       <CategoriesSection categories={publishedCategories} />
       <WhyChooseUsSection items={publishedWhyChooseUs} whyImage={publishedWhyImage} title={home.whyTitle} description={home.whyText} />
       {/* The bundled testimonials are placeholders; show the section only once real reviews are published in Sanity. */}
-      {publishedTestimonials !== testimonials && publishedTestimonials.length ? (
-        <TestimonialsSection testimonials={publishedTestimonials} title={home.testimonialsTitle} />
+      {realTestimonials.length ? (
+        <TestimonialsSection testimonials={realTestimonials} title={home.testimonialsTitle} />
       ) : null}
       <FaqSection faqs={publishedFaqs} title={home.faqTitle} description={home.faqText} />
       <FinalCtaSection title={home.ctaTitle} description={home.ctaText} />
