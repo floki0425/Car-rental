@@ -139,7 +139,7 @@ function Header() {
             <span className="block truncate text-[0.8rem] font-bold tracking-[0.18em] text-white sm:text-base">
               HOPPINS
             </span>
-            <span className="mt-1 hidden text-[0.62rem] font-medium tracking-[0.07em] text-white/70 sm:block">
+            <span className="mt-1 hidden text-xs font-medium tracking-[0.02em] text-white/85 sm:block">
               Car Rental by Shawn
             </span>
           </span>

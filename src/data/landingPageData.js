@@ -99,3 +99,12 @@ export const conciergeStandards = [
   'Transparent rates',
   'Responsive support',
 ]
+
+// Rental terms shown beside the booking summary. Fill these in here, or in Sanity Studio
+// (Homepage → Rental terms), which overrides this file. Empty items stay hidden on the live site.
+export const rentalPolicies = {
+  rateIncludes: [], // e.g. 'Comprehensive insurance', 'Unlimited mileage within Luzon'
+  securityDeposit: '', // e.g. '₱5,000, refunded within 3 days of return'
+  paymentMethods: [], // e.g. 'GCash', 'Bank transfer', 'Cash on pickup'
+  cancellationPolicy: '', // e.g. 'Free cancellation up to 48 hours before pickup'
+}

@@ -1,14 +1,17 @@
+import { matchPath, useLocation } from 'react-router-dom'
 import { getWhatsAppUrl } from '../lib/contact'
 import { useSiteContent } from '../lib/siteContent'
 
 function WhatsAppButton() {
   const { home } = useSiteContent()
+  // Car details has a fixed mobile booking bar; sit above it there.
+  const aboveBookBar = Boolean(matchPath('/cars/:id', useLocation().pathname))
   return (
     <a
       href={getWhatsAppUrl('', home.whatsAppNumber)}
       target="_blank"
       rel="noreferrer"
-      className="fixed bottom-5 right-5 z-50 hidden h-14 w-14 items-center justify-center rounded-full bg-[var(--brand-accent)] text-[var(--brand-dark)] shadow-[0_12px_30px_rgba(17,27,47,0.20)] transition hover:-translate-y-1 hover:bg-orange-300 sm:inline-flex"
+      className={`fixed ${aboveBookBar ? 'bottom-24 lg:bottom-5' : 'bottom-4 sm:bottom-5'} right-4 z-50 inline-flex h-12 w-12 items-center sm:right-5 sm:h-14 sm:w-14 justify-center rounded-full bg-[var(--brand-accent)] text-[var(--brand-dark)] shadow-[0_12px_30px_rgba(17,27,47,0.20)] transition hover:-translate-y-1 hover:bg-orange-300`}
       aria-label="Message us on WhatsApp"
     >
       <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

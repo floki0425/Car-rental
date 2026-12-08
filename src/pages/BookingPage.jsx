@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { cloneElement, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import BookingDateCalendar from '../components/BookingDateCalendar'
+import RentalPolicies from '../components/RentalPolicies'
 import { useSiteContent } from '../lib/siteContent'
 import {
   DEFAULT_PICKUP_LOCATION,
@@ -36,16 +37,19 @@ const initialState = {
   message: '',
 }
 
+// In form order: the first missing field gets focus on submit.
 const requiredFieldMessages = {
-  full_name: 'Please fill up the Full Name field.',
-  email: 'Please fill up the Email Address field.',
-  phone: 'Please fill up the Phone Number field.',
-  pickup_date: 'Please select a Pick-up Date.',
-  return_date: 'Please select a Return Date.',
-  pickup_city: 'Please select a Pickup City.',
-  pickup_address: 'Please enter the Pickup Address.',
-  rental_duration: 'Please select a Rental Duration.',
+  full_name: 'Enter your full name.',
+  email: 'Enter your email address.',
+  phone: 'Enter a phone number we can reach you on.',
+  pickup_city: 'Choose your pickup city.',
+  pickup_address: 'Enter the pickup address.',
+  rental_duration: 'Choose a rental duration.',
+  pickup_date: 'Choose your pickup and return dates.',
+  return_date: 'Choose your return date.',
 }
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const backendErrorMessages = {
   'Invalid email format': 'Please enter a valid email address.',
@@ -93,12 +97,19 @@ function hasDateMismatch(form) {
   return Boolean(form.return_date && expected && expected !== form.return_date)
 }
 
-function getMissingRequiredFieldMessage(form) {
-  const missingField = Object.keys(requiredFieldMessages).find(
-    (fieldName) => !String(form[fieldName] || '').trim(),
-  )
+function getFieldError(name, form) {
+  const value = String(form[name] || '').trim()
+  if (!value) return requiredFieldMessages[name] || ''
+  if (name === 'email' && !EMAIL_PATTERN.test(value)) return 'Enter a valid email address, like name@example.com.'
+  return ''
+}
 
-  return missingField ? requiredFieldMessages[missingField] : ''
+function getFieldErrors(form) {
+  return Object.fromEntries(
+    Object.keys(requiredFieldMessages)
+      .map((name) => [name, getFieldError(name, form)])
+      .filter(([, message]) => message),
+  )
 }
 
 function mapBookingErrorMessage(errorMessage) {
@@ -122,12 +133,19 @@ function FormSection({ title, children }) {
   )
 }
 
-function Field({ label, children }) {
+function Field({ label, error, children }) {
+  const { name } = children.props
+  const errorId = `${name}-error`
   return (
-    <label className="grid gap-2 text-sm font-semibold text-gray-700">
-      {label}
-      {children}
-    </label>
+    <div className="grid gap-2">
+      <label htmlFor={name} className="text-sm font-semibold text-gray-700">{label}</label>
+      {cloneElement(children, {
+        id: name,
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': error ? errorId : undefined,
+      })}
+      {error ? <p id={errorId} className="text-sm font-semibold text-red-700">{error}</p> : null}
+    </div>
   )
 }
 
@@ -154,6 +172,8 @@ function BookingPage() {
 
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const errorCount = Object.values(fieldErrors).filter(Boolean).length
   const [reservations, setReservations] = useState([])
   const [availabilityError, setAvailabilityError] = useState(false)
   const [loadedSlug, setLoadedSlug] = useState(null)
@@ -258,40 +278,49 @@ function BookingPage() {
     })
 
     if (error) setError('')
+    // Duration and time can reset the dates, so their error clears with them.
+    const clears = ['rental_duration', 'pickup_time'].includes(name) ? [name, 'dates'] : [name]
+    if (clears.some((key) => fieldErrors[key])) {
+      setFieldErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !clears.includes(key))))
+    }
+  }
+
+  // Format problems (a mistyped email) show on leaving the field; empty fields wait for submit.
+  const handleBlur = (event) => {
+    const { name, value } = event.target
+    if (!value.trim()) return
+    const message = getFieldError(name, { [name]: value })
+    if (message) setFieldErrors((current) => ({ ...current, [name]: message }))
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
 
-    const requiredFieldError = getMissingRequiredFieldMessage(form)
-
-    if (requiredFieldError) {
-      setError(requiredFieldError)
-      return
+    const { pickup_date: pickupDateError, return_date: returnDateError, ...errors } = getFieldErrors(form)
+    let datesError = pickupDateError || returnDateError
+    if (!datesError && isInvalidDates) {
+      datesError = form.pickup_date < today
+        ? 'Choose today or a later pickup date.'
+        : mapBookingErrorMessage('Return date cannot be earlier than pickup date')
     }
-
-    if (isInvalidDates) {
-      setError(
-        form.pickup_date < today
-          ? 'Please select today or a future pick-up date.'
-          : mapBookingErrorMessage('Return date cannot be earlier than pickup date'),
-      )
-      return
+    if (!datesError && hasDateMismatch(form)) {
+      datesError = 'These dates no longer match the pickup time and rental duration. Choose your dates again.'
     }
+    if (!datesError && isBooked) {
+      datesError = 'This car is booked for the selected dates. Choose different dates.'
+    }
+    if (datesError) errors.dates = datesError
 
-    if (hasDateMismatch(form)) {
-      setError('Your dates no longer match the pickup time and rental duration. Please pick your dates again.')
+    setFieldErrors(errors)
+    const firstInvalid = [...Object.keys(requiredFieldMessages), 'dates'].find((name) => errors[name])
+    if (firstInvalid) {
+      document.getElementById(firstInvalid === 'dates' ? 'booking-dates' : firstInvalid)?.focus()
       return
     }
 
     if (!car) {
       setError('Please select a car before sending an inquiry.')
-      return
-    }
-
-    if (isBooked) {
-      setError('This car is booked for the selected dates. Please choose different dates.')
       return
     }
 
@@ -329,7 +358,22 @@ function BookingPage() {
         value: estimatedTotal,
       })
 
-      navigate('/thank-you')
+      // Router state survives a reload of the thank-you page, so the summary isn't lost on refresh.
+      navigate('/thank-you', {
+        state: {
+          inquiry: {
+            reference: data.reference || '',
+            carName: car.name,
+            pickupDate: form.pickup_date,
+            pickupTime: form.pickup_time,
+            returnDate: form.return_date,
+            pickupCity: selectedCity?.label || '',
+            pickupAddress: form.pickup_address.trim(),
+            estimatedTotal,
+            email: form.email.trim(),
+          },
+        },
+      })
     } catch (err) {
       setError(err.message || fallbackErrorMessage)
     } finally {
@@ -353,45 +397,60 @@ function BookingPage() {
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
           <form
             onSubmit={handleSubmit}
-            className="rounded-none border border-gray-200 bg-white p-5 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:p-8"
+            className="rounded-2xl border border-gray-200 bg-white p-5 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:p-8"
             noValidate
           >
             <div aria-hidden="true" className="absolute -left-[9999px]">
               <label>Website<input name="website" tabIndex="-1" autoComplete="off" /></label>
             </div>
+            {/* On small screens the full summary sits below the form; keep the chosen car in view while filling it in. */}
+            {car ? (
+              <div className="mb-8 flex items-center gap-4 rounded-xl bg-[var(--brand-light)] p-3 lg:hidden">
+                {car.image_url ? <img src={car.image_url} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" /> : null}
+                <div className="min-w-0">
+                  <p className="truncate text-base font-black text-gray-950">{car.name}</p>
+                  <p className="text-sm text-gray-600">{formatPHP(pricing.rate)} · {pricing.durationLabel}</p>
+                </div>
+              </div>
+            ) : null}
             <div className="grid gap-8">
               <FormSection title="Personal Information">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Full Name">
+                  <Field label="Full Name" error={fieldErrors.full_name}>
                     <input
                       required
                       name="full_name"
                       value={form.full_name}
                       onChange={handleChange}
+                      autoComplete="name"
                       placeholder="Juan Dela Cruz"
                       className="premium-input"
                     />
                   </Field>
 
-                  <Field label="Email Address">
+                  <Field label="Email Address" error={fieldErrors.email}>
                     <input
                       required
                       type="email"
                       name="email"
                       value={form.email}
                       onChange={handleChange}
+                      onBlur={handleBlur}
+                      autoComplete="email"
                       placeholder="you@example.com"
                       className="premium-input"
                     />
                   </Field>
                 </div>
 
-                <Field label="Phone Number">
+                <Field label="Phone Number" error={fieldErrors.phone}>
                   <input
                     required
+                    type="tel"
                     name="phone"
                     value={form.phone}
                     onChange={handleChange}
+                    autoComplete="tel"
                     placeholder="+63 900 000 0000"
                     className="premium-input"
                   />
@@ -400,7 +459,7 @@ function BookingPage() {
 
               <FormSection title="Trip Details">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Pickup City">
+                  <Field label="Pickup City" error={fieldErrors.pickup_city}>
                     <select
                       required
                       name="pickup_city"
@@ -419,7 +478,7 @@ function BookingPage() {
                     </select>
                   </Field>
 
-                  <Field label="Pickup Address">
+                  <Field label="Pickup Address" error={fieldErrors.pickup_address}>
                     <input
                       required
                       name="pickup_address"
@@ -435,7 +494,7 @@ function BookingPage() {
 
                 {/* Duration and time come before the dates: they decide which dates can be picked. */}
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Rental Duration">
+                  <Field label="Rental Duration" error={fieldErrors.rental_duration}>
                     <select
                       required
                       name="rental_duration"
@@ -473,15 +532,24 @@ function BookingPage() {
                   </Field>
                 </div>
 
-                <div className="grid gap-2">
-                  <p className="text-sm font-semibold text-gray-700">Pickup and Return Dates</p>
+                <div
+                  id="booking-dates"
+                  tabIndex={-1}
+                  role="group"
+                  aria-labelledby="booking-dates-label"
+                  aria-describedby={fieldErrors.dates ? 'booking-dates-error' : undefined}
+                  className="grid gap-2 rounded-xl focus:outline-none"
+                >
+                  <p id="booking-dates-label" className="text-sm font-semibold text-gray-700">Pickup and Return Dates</p>
                   <BookingDateCalendar
                     pickupDate={form.pickup_date}
                     returnDate={form.return_date}
                     reservations={reservations}
                     disabled={availabilityLoading}
                     allowSameDay={form.rental_duration === '12_hours' && Number(form.pickup_time.slice(0, 2)) < 12}
-                    onChange={(pickupDate, returnDate) => setForm((current) => ({
+                    onChange={(pickupDate, returnDate) => {
+                      if (fieldErrors.dates) setFieldErrors((current) => ({ ...current, dates: '' }))
+                      setForm((current) => ({
                       ...current,
                       pickup_date: pickupDate,
                       return_date: returnDate,
@@ -489,8 +557,10 @@ function BookingPage() {
                         ? Math.max(1, Math.round((Date.parse(returnDate) - Date.parse(pickupDate)) / 86400000))
                         : '',
                       add_half_day: false,
-                    }))}
+                    }))
+                    }}
                   />
+                  {fieldErrors.dates ? <p id="booking-dates-error" className="text-sm font-semibold text-red-700">{fieldErrors.dates}</p> : null}
                 </div>
                 {availabilityError ? <p role="status" className="text-sm leading-6 text-amber-800">We couldn’t check live availability right now. You can still choose your dates; our team will confirm them with you.</p> : null}
                 {isBooked ? <p role="alert" className="text-sm font-bold text-red-700">This car is booked for the selected dates. Choose another date range.</p> : null}
@@ -511,12 +581,18 @@ function BookingPage() {
             </div>
 
             {error ? (
-              <div role="alert" className="mt-6 rounded-none border border-gray-300 bg-gray-50 p-4 text-sm font-semibold text-gray-800">
+              <div role="alert" className="mt-6 rounded-2xl border border-gray-300 bg-gray-50 p-4 text-sm font-semibold text-gray-800">
                 <p>{error}</p>
                 <a href={getInquiryWhatsAppUrl()} className="mt-2 inline-block font-bold underline underline-offset-2">
                   Send your inquiry on WhatsApp
                 </a>
               </div>
+            ) : null}
+
+            {errorCount ? (
+              <p role="alert" className="mt-6 text-sm font-semibold text-red-700">
+                Check the highlighted {errorCount === 1 ? 'field' : 'fields'} above.
+              </p>
             ) : null}
 
             {/* On small screens the summary sits below the form, so repeat the total beside the action. */}
@@ -530,16 +606,19 @@ function BookingPage() {
               disabled={submitting}
               className="primary-button mt-4 w-full lg:mt-8 py-4 text-base disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {submitting ? 'Submitting...' : 'Submit Booking Inquiry'}
+              {submitting ? 'Sending…' : 'Send Booking Inquiry'}
             </button>
-            <p className="mt-4 text-center text-xs leading-5 text-gray-500">
+            <p className="mt-3 text-center text-sm leading-6 text-gray-600">
+              No payment now. This doesn’t reserve the car yet: our team confirms availability and the final rate with you first.
+            </p>
+            <p className="mt-3 text-center text-xs leading-5 text-gray-500">
               By sending this inquiry, you agree to our <Link to="/terms" className="underline">Rental Terms</Link> and
               acknowledge our <Link to="/privacy" className="underline">Privacy Policy</Link>.
             </p>
           </form>
 
           <aside className="space-y-5 lg:sticky lg:top-28 lg:self-start">
-            <div className="overflow-hidden rounded-none border border-gray-200 bg-white shadow-[0_20px_60px_rgba(0,0,0,0.10)]">
+            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_20px_60px_rgba(0,0,0,0.10)]">
               {car?.image_url ? (
                 <img
                   src={car.image_url}
@@ -598,25 +677,27 @@ function BookingPage() {
                     <span className="text-lg font-black text-gray-950">
                       Estimated Total
                     </span>
-                    <span className="text-lg font-black text-black">
+                    <span className="text-lg font-black text-[var(--brand-dark)]">
                       {formatPHP(estimatedTotal)}
                     </span>
                   </div>
                 </div>
 
-                <p className="mt-5 rounded-none bg-gray-100 p-4 text-sm leading-6 text-gray-600">
+                <p className="mt-5 rounded-xl bg-[var(--brand-light)] p-4 text-sm leading-6 text-gray-600">
                   Pricing includes a basic estimate only. Our team will confirm final
                   rates, availability, and options.
                 </p>
               </div>
             </div>
 
+            <RentalPolicies />
+
             <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-none border border-gray-200 bg-white p-5 text-center text-sm font-black text-gray-700 shadow-sm">
+              <div className="rounded-2xl border border-gray-200 bg-white p-5 text-center text-sm font-black text-gray-700 shadow-sm">
                 Insured
               </div>
 
-              <div className="rounded-none border border-gray-200 bg-white p-5 text-center text-sm font-black text-gray-700 shadow-sm">
+              <div className="rounded-2xl border border-gray-200 bg-white p-5 text-center text-sm font-black text-gray-700 shadow-sm">
                 24/7 Support
               </div>
             </div>

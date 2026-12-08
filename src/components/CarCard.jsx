@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatPeso, getEstimatedRentalTotal } from '../lib/rentalPricing'
+import { formatPeso, getEstimatedRentalTotal, getFromRate } from '../lib/rentalPricing'
 
 function SpecIcon({ type }) {
   const paths = {
@@ -18,13 +18,14 @@ function CarCard({ car, tripSearch = '', tripState }) {
   const tripDetails = tripState?.tripDetails || {}
   const estimate = getEstimatedRentalTotal(car, tripDetails)
   const hasPickupLocation = Boolean(tripDetails.pickup_location)
+  const fromPrice = getFromRate(car)
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-none border border-gray-200 bg-white shadow-[0_18px_45px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_70px_rgba(0,0,0,0.12)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_18px_45px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_70px_rgba(0,0,0,0.12)]">
       <div className="relative h-56 overflow-hidden bg-gray-900">
         <img src={car.image_url} alt={car.name} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
         <div className="absolute inset-0 bg-gradient-to-t from-gray-950/45 via-transparent to-transparent" />
-        <span className="absolute right-4 top-4 rounded-none bg-white px-3 py-1 text-[0.62rem] font-black uppercase tracking-[0.2em] text-black shadow-sm">
+        <span className="absolute right-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-[var(--brand-dark)] shadow-sm">
           {car.type}
         </span>
       </div>
@@ -53,7 +54,7 @@ function CarCard({ car, tripSearch = '', tripState }) {
                 <span className="block text-xs font-black uppercase tracking-[0.16em] text-gray-500">
                   Estimated Total
                 </span>
-                <span className="block text-xl font-black text-black">
+                <span className="block text-xl font-black text-[var(--brand-dark)]">
                   {formatPeso(estimate.total)}
                 </span>
                 <span className="block text-xs font-semibold text-gray-500">
@@ -62,17 +63,18 @@ function CarCard({ car, tripSearch = '', tripState }) {
               </>
             ) : (
               <>
-                <span className="block text-xl font-black text-black">
-                  {formatPeso(car.price_per_day)}
+                <span className="block text-xs font-semibold text-gray-500">From</span>
+                <span className="block text-xl font-black tabular-nums text-[var(--brand-dark)]">
+                  {formatPeso(fromPrice)}
                 </span>
-                <span className="text-sm font-medium text-gray-500">/ day</span>
+                <span className="text-sm font-medium text-gray-500">/ 24 hours</span>
               </>
             )}
           </p>
           <Link
             to={{ pathname: `/cars/${car.id}`, search: tripSearch }}
             state={tripState}
-            className="inline-flex items-center justify-center rounded-none bg-black px-5 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-gray-800 hover:text-white focus:outline-none focus:ring-4 focus:ring-gray-300"
+            className="inline-flex items-center justify-center rounded-xl bg-[var(--brand-accent)] px-5 py-3 text-sm font-bold text-[var(--brand-dark)] transition hover:bg-orange-300"
           >
             View Details
           </Link>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatPeso, getEstimatedRentalTotal } from '../../lib/rentalPricing'
+import { formatPeso, getEstimatedRentalTotal, getFromRate } from '../../lib/rentalPricing'
 import { PICKUP_LOCATION_OPTIONS, getPickupCity } from '../../lib/pricing'
 import { cleanTripDetails, getTripDetailsSearch } from '../../lib/utils'
 import LandingIcon from './LandingIcon'
@@ -52,11 +52,12 @@ function PopularCarCard({ car, tripSearch = '', tripState }) {
               </>
             ) : (
               <>
-                <span className="text-xl font-bold tracking-tight text-[var(--brand-dark)]">
-                  {formatPeso(car.price_per_day)}
+                <span className="block text-xs font-medium text-gray-500">From</span>
+                <span className="text-xl font-bold tracking-tight tabular-nums text-[var(--brand-dark)]">
+                  {formatPeso(getFromRate(car))}
                 </span>
                 <span className="ml-1 text-xs font-semibold text-gray-500">
-                  / day
+                  / 24 hours
                 </span>
               </>
             )}
@@ -66,7 +67,7 @@ function PopularCarCard({ car, tripSearch = '', tripState }) {
             state={tripState}
             className="inline-flex min-h-11 min-w-24 items-center justify-center rounded-full bg-[var(--brand-accent)] px-5 text-sm font-bold text-[var(--brand-dark)] transition-colors hover:bg-orange-300"
           >
-            Inquire
+            Book Now
           </Link>
         </div>
       </div>

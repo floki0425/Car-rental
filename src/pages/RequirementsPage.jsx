@@ -55,7 +55,11 @@ function RequirementsPage() {
               <div key={item.number} className="grid gap-3 border-b border-slate-300 py-7 sm:grid-cols-[5rem_minmax(0,0.65fr)_minmax(0,1fr)] sm:gap-6 sm:py-9">
                 <span className="text-sm font-semibold tabular-nums text-[var(--brand-accent-ink)]">{item.number}</span>
                 <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{item.title}</h3>
-                <p className="max-w-[58ch] text-sm leading-7 text-slate-600 sm:text-base">{item.description}</p>
+                <p className="max-w-[58ch] text-sm leading-7 text-slate-600 sm:text-base">
+                  {item.title === 'Security deposit' && home.rentalPolicies?.securityDeposit
+                    ? `A refundable security deposit is required: ${home.rentalPolicies.securityDeposit.replace(/\.$/, '')}.`
+                    : item.description}
+                </p>
               </div>
             ))}
           </div>

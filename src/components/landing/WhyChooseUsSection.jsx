@@ -25,17 +25,13 @@ function WhyChooseUsSection({ items, whyImage, title, description }) {
           </div>
         </div>
 
-        <div className="relative pb-10 sm:pb-0">
+        <div className="relative">
           <img
             src={whyImage}
             alt="Interior of the BYD EMAX 7 rental vehicle"
             className="relative h-[380px] w-full rounded-[28px] object-cover shadow-[0_24px_60px_rgba(0,0,0,0.22)] sm:h-[470px]"
             loading="lazy"
           />
-          <div className="absolute bottom-0 left-4 rounded-[20px] bg-white px-5 py-4 text-[var(--brand-dark)] shadow-[0_16px_36px_rgba(0,0,0,0.18)] sm:-bottom-7 sm:left-7">
-            <p className="text-2xl font-semibold tracking-tight">4.9/5 <span className="text-sm font-medium">rating</span></p>
-            <p className="mt-1 text-xs text-slate-600">Sample content for client review</p>
-          </div>
         </div>
       </div>
     </section>

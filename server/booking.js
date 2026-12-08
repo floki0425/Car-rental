@@ -8,6 +8,16 @@ export const getManilaToday = () => {
   return `${values.year}-${values.month}-${values.day}`
 }
 
+// No ambiguous characters (0/O, 1/I/L), so a customer can read the code out over the phone.
+const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+
+// shortcut: random suffix, not checked for uniqueness; inquiries live only in email, so the date part plus
+// 4 characters (~920k per day) is enough to find one. Store inquiries in a table if volume grows.
+export const createInquiryReference = (today = getManilaToday()) => {
+  const suffix = Array.from(crypto.getRandomValues(new Uint8Array(4)), (n) => REFERENCE_ALPHABET[n % REFERENCE_ALPHABET.length]).join('')
+  return `HOP-${today.slice(2).replaceAll('-', '')}-${suffix}`
+}
+
 export const isValidDate = (value) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return false
   const date = new Date(`${value}T00:00:00Z`)

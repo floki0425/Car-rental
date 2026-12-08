@@ -18,7 +18,7 @@ const homeQuery = `*[_id == "homePage"][0] {
   whyTitle, whyText, testimonialsTitle, faqTitle, faqText, ctaTitle, ctaText,
   footerDescription, conciergeStandards, "heroImage": heroImage.asset->url,
   "whyImage": whyImage.asset->url, services, whyChooseUs, testimonials,
-  faqs, contactEmail, contactPhone, whatsAppNumber
+  faqs, contactEmail, contactPhone, whatsAppNumber, rentalPolicies
 }`
 
 // Sanity's CDN resizes and serves WebP/AVIF when asked; raw asset URLs are full-size originals.
@@ -61,6 +61,7 @@ export function SiteContentProvider({ children }) {
           whyChooseUs: home?.whyChooseUs || fallbackHome.whyChooseUs,
           testimonials: home?.testimonials || fallbackHome.testimonials,
           faqs: home?.faqs || fallbackHome.faqs,
+          rentalPolicies: { ...fallbackHome.rentalPolicies, ...(home?.rentalPolicies || {}) },
           categories: Object.values((cars || []).reduce((groups, car) => {
             const type = car.type || 'Cars'
             if (!groups[type]) groups[type] = { name: type, count: 0, image: optimizeImage(car.image_url) }

@@ -64,7 +64,10 @@ function LandingPage() {
 
       <CategoriesSection categories={publishedCategories} />
       <WhyChooseUsSection items={publishedWhyChooseUs} whyImage={publishedWhyImage} title={home.whyTitle} description={home.whyText} />
-      <TestimonialsSection testimonials={publishedTestimonials} title={home.testimonialsTitle} />
+      {/* The bundled testimonials are placeholders; show the section only once real reviews are published in Sanity. */}
+      {publishedTestimonials !== testimonials && publishedTestimonials.length ? (
+        <TestimonialsSection testimonials={publishedTestimonials} title={home.testimonialsTitle} />
+      ) : null}
       <FaqSection faqs={publishedFaqs} title={home.faqTitle} description={home.faqText} />
       <FinalCtaSection title={home.ctaTitle} description={home.ctaText} />
     </>

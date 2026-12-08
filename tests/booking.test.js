@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { isCarBooked } from '../src/lib/availability.js'
 import { PICKUP_CITY_GROUPS, getExpectedReturnDate, getPickupCity, getRentalEstimate } from '../src/lib/pricing.js'
-import { isValidDate } from '../server/booking.js'
+import { createInquiryReference, isValidDate } from '../server/booking.js'
 
 const reservations = [
   { car_slug: 'sealion-6', pickup_date: '2026-12-06', return_date: '2026-12-20' },
@@ -21,6 +21,11 @@ test('published Sanity rates override local fallback rates', () => {
     rates: { withinNcr: { twelveHours: 2300, twentyFourHours: 3400 } },
   }
   assert.equal(getRentalEstimate(car, 'within_ncr', '24_hours', '2026-12-21', '2026-12-23').total, 6800)
+})
+
+test('inquiry reference is dated and readable', () => {
+  const reference = createInquiryReference('2026-12-09')
+  assert.match(reference, /^HOP-261209-[A-HJKMNP-Z2-9]{4}$/)
 })
 
 test('invalid calendar dates are rejected', () => {

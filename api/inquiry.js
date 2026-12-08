@@ -1,6 +1,6 @@
 import { getExpectedReturnDate, getPickupCity, getRentalEstimate } from '../src/lib/pricing.js'
 import { getEstimatedRentalTotal } from '../src/lib/rentalPricing.js'
-import { getDatabase, getManilaToday, getPublishedCar, isValidDate, json } from '../server/booking.js'
+import { createInquiryReference, getDatabase, getManilaToday, getPublishedCar, isValidDate, json } from '../server/booking.js'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -72,8 +72,9 @@ export async function POST(request, env) {
     const to = env.BOOKING_NOTIFICATION_EMAIL
     if (!apiKey || !from || !to) throw new Error('Booking email is not configured')
 
+    const reference = createInquiryReference()
     const emailBody = [
-      'New Hoppins booking inquiry', '',
+      `New Hoppins booking inquiry ${reference}`, '',
       `Name: ${name}`, `Email: ${email}`, `Phone: ${phone}`,
       `Car: ${car.name}`, `Pickup: ${pickupDate} at ${pickupTime}`,
       `Return: ${returnDate}`, `Rate area: ${estimate.locationLabel}`,
@@ -87,10 +88,10 @@ export async function POST(request, env) {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], reply_to: email, subject: `Hoppins inquiry: ${car.name} ${pickupDate}`, text: emailBody }),
+      body: JSON.stringify({ from, to: [to], reply_to: email, subject: `Hoppins inquiry ${reference}: ${car.name} ${pickupDate}`, text: emailBody }),
     })
     if (!response.ok) throw new Error('Could not deliver the inquiry email')
-    return json({ ok: true })
+    return json({ ok: true, reference })
   } catch (error) {
     console.error('Inquiry submission failed', error)
     return json({ error: 'Could not send your inquiry. Please try again or contact us on WhatsApp.' }, 503)

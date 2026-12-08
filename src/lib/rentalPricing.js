@@ -145,3 +145,11 @@ export const formatPeso = (amount) =>
     currency: 'PHP',
     maximumFractionDigits: 0,
   }).format(Number(amount || 0))
+
+// Lowest 24-hour rate across rate areas: the "from" price shown before a pickup area is chosen.
+export const getFromRate = (car) => {
+  const rates = Object.values(LOCATION_VALUES)
+    .map((location) => Number(getRentalRates(car, location)?.twentyFourHours))
+    .filter((rate) => rate > 0)
+  return rates.length ? Math.min(...rates) : car?.price_per_day
+}
