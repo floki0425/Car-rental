@@ -1,5 +1,3 @@
-import { createClient } from '@supabase/supabase-js'
-
 export const getManilaToday = () => {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -24,14 +22,6 @@ export const isValidDate = (value) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
-// `env` holds the Cloudflare Worker's variables and secrets.
-export const getDatabase = (env) => {
-  const url = env.SUPABASE_URL
-  const key = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) throw new Error('Booking availability is not configured')
-  return createClient(url, key, { auth: { persistSession: false } })
-}
-
 export async function getPublishedCar(env, slug) {
   const projectId = env.SANITY_PROJECT_ID
   const dataset = env.SANITY_DATASET || 'production'
@@ -44,25 +34,24 @@ export async function getPublishedCar(env, slug) {
   return (await response.json()).result
 }
 
+// Booked date ranges come from each published car's "Booked dates" list in Sanity.
+// Returns the overlapping ranges as { car_slug, pickup_date, return_date }, both days inclusive.
+export const toReservations = (cars, fromDate, toDate) =>
+  (cars || []).flatMap((car) => (car.bookedDates || [])
+    .filter((range) => range?.start && range?.end && range.end >= fromDate && (!toDate || range.start <= toDate))
+    .map((range) => ({ car_slug: car.slug, pickup_date: range.start, return_date: range.end })))
+
 export async function getReservations(env, carSlug, pickupDate, returnDate) {
-  const database = getDatabase(env)
-  const reservations = []
-  const pageSize = 500
-  for (let offset = 0; ; offset += pageSize) {
-    let query = database.from('confirmed_reservations')
-      .select('car_slug, pickup_date, return_date')
-      .eq('status', 'confirmed')
-      .gte('return_date', pickupDate || getManilaToday())
-      .order('pickup_date')
-      .range(offset, offset + pageSize - 1)
-    if (carSlug) query = query.eq('car_slug', carSlug)
-    if (returnDate) query = query.lte('pickup_date', returnDate)
-    const { data, error } = await query
-    if (error) throw error
-    reservations.push(...(data || []))
-    if (!data || data.length < pageSize) break
-  }
-  return reservations
+  const projectId = env.SANITY_PROJECT_ID
+  const dataset = env.SANITY_DATASET || 'production'
+  if (!projectId) throw new Error('Sanity is not configured')
+  if (carSlug && !/^[a-z0-9-]+$/.test(carSlug)) return []
+  const url = new URL(`https://${projectId}.api.sanity.io/v2025-02-19/data/query/${dataset}`)
+  url.searchParams.set('query', '*[_type == "car" && isListed != false && !(_id in path("drafts.**")) && ($slug == "" || slug.current == $slug)]{ "slug": slug.current, bookedDates[]{ start, end } }')
+  url.searchParams.set('$slug', JSON.stringify(carSlug || ''))
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Could not load booked dates')
+  return toReservations((await response.json()).result, pickupDate || getManilaToday(), returnDate)
 }
 
 export const json = (body, status = 200) =>

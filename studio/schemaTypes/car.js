@@ -31,6 +31,25 @@ export const carType = defineType({
       defineField({ name: 'outsideNcr', title: 'Outside NCR', type: 'object', fields: [rateField('twelveHours', '12 hours'), rateField('twentyFourHours', '24 hours')] }),
       defineField({ name: 'anyPointLuzon', title: 'Any point of Luzon', type: 'object', fields: [rateField('twentyFourHours', '24 hours')] }),
     ] }),
+    defineField({
+      name: 'bookedDates',
+      title: 'Booked dates',
+      description: 'Dates this car is taken. Customers cannot pick them on the website. Pickup and return days are both blocked. Remove past bookings any time.',
+      type: 'array',
+      of: [defineArrayMember({
+        type: 'object',
+        fields: [
+          defineField({ name: 'start', title: 'Pickup date', type: 'date', validation: (rule) => rule.required() }),
+          defineField({ name: 'end', title: 'Return date', type: 'date', validation: (rule) => rule.required().custom((end, { parent }) =>
+            !end || !parent?.start || end >= parent.start ? true : 'Return date must be on or after the pickup date.') }),
+          defineField({ name: 'note', title: 'Note', description: 'Public data: use the inquiry reference (HOP-…) only, never customer names or phone numbers.', type: 'string' }),
+        ],
+        preview: {
+          select: { start: 'start', end: 'end', note: 'note' },
+          prepare: ({ start, end, note }) => ({ title: `${start || '?'} → ${end || '?'}`, subtitle: note }),
+        },
+      })],
+    }),
     defineField({ name: 'isListed', title: 'Show on website', type: 'boolean', initialValue: true }),
     defineField({ name: 'sortOrder', title: 'Display order', type: 'number', initialValue: 0 }),
   ],

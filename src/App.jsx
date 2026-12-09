@@ -11,7 +11,6 @@ import CarsPage from './pages/CarsPage'
 import CarDetailsPage from './pages/CarDetailsPage'
 import BookingPage from './pages/BookingPage'
 import ThankYouPage from './pages/ThankYouPage'
-import BookingAdminPage from './pages/BookingAdminPage'
 import RequirementsPage from './pages/RequirementsPage'
 import AboutPage from './pages/AboutPage'
 import ServicesPage from './pages/ServicesPage'
@@ -37,7 +36,6 @@ function App() {
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/booking/:carId" element={<BookingPage />} />
           <Route path="/thank-you" element={<ThankYouPage />} />
-          <Route path="/booking-admin" element={<BookingAdminPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />

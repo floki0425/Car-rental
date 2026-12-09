@@ -28,19 +28,11 @@ To import the three existing cars, their images, and homepage content once, set 
 
 ## Booking availability
 
-Apply `supabase/migrations/20261206010000_confirmed_reservations.sql` to the Supabase project. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the private `/booking-admin` page. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` as **server-only** Cloudflare secrets for availability checks (`npx wrangler secret put SUPABASE_URL`, and the same for the key). Never prefix the secret key with `VITE_`.
-
-Create the owner account in Supabase Auth. Then add its user ID to `public.booking_staff` using the Supabase SQL editor:
-
-```sql
-insert into public.booking_staff (user_id) values ('AUTH_USER_UUID');
-```
-
-The owner signs in at `/booking-admin` to confirm reservations. Confirmed dates are blocked for that car, including both pickup and return days. The database rejects overlapping confirmed reservations. Cancelling a reservation releases its dates. Website inquiries do **not** reserve dates.
+Booked dates live in Sanity: open a car in Studio and add a range under **Booked dates** (pickup and return days are both blocked). Once published, those dates can't be picked on the website and `/api/inquiry` rejects inquiries that overlap them. Website inquiries do **not** reserve dates; the team adds the dates after confirming a booking by email. There is no admin dashboard.
 
 ## Email inquiries
 
-Set `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` (a verified sender), and `BOOKING_NOTIFICATION_EMAIL` (the owner's Gmail address) as Cloudflare secrets with `npx wrangler secret put <NAME>`. The booking form posts to `/api/inquiry`; the Worker rechecks published car pricing and confirmed reservations, then emails the inquiry to Gmail with the customer's address as Reply-To. The form displays a WhatsApp alternative if email delivery fails.
+Set `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` (a verified sender), and `BOOKING_NOTIFICATION_EMAIL` (the owner's Gmail address) as Cloudflare secrets with `npx wrangler secret put <NAME>`. The booking form posts to `/api/inquiry`; the Worker rechecks published car pricing and booked dates, then emails the inquiry to Gmail with the customer's address as Reply-To. The form displays a WhatsApp alternative if email delivery fails.
 
 ## Deploy (Cloudflare)
 

@@ -1,6 +1,6 @@
 import { getExpectedReturnDate, getPickupCity, getRentalEstimate } from '../src/lib/pricing.js'
 import { getEstimatedRentalTotal } from '../src/lib/rentalPricing.js'
-import { createInquiryReference, getDatabase, getManilaToday, getPublishedCar, isValidDate, json } from '../server/booking.js'
+import { createInquiryReference, getManilaToday, getPublishedCar, getReservations, isValidDate, json } from '../server/booking.js'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -52,11 +52,8 @@ export async function POST(request, env) {
 
     const car = await getPublishedCar(env, carSlug)
     if (!car) return json({ error: 'This car is no longer available.' }, 404)
-    const blocks = await getDatabase(env).from('confirmed_reservations')
-      .select('id').eq('status', 'confirmed').eq('car_slug', carSlug)
-      .lte('pickup_date', returnDate).gte('return_date', pickupDate).limit(1)
-    if (blocks.error) throw blocks.error
-    if (blocks.data?.length) return json({ error: 'This car is booked for the selected dates. Please choose different dates.' }, 409)
+    const booked = await getReservations(env, carSlug, pickupDate, returnDate)
+    if (booked.length) return json({ error: 'This car is booked for the selected dates. Please choose different dates.' }, 409)
 
     const estimate = getRentalEstimate(car, pickupLocation, body.rental_duration, pickupDate, returnDate)
     const tripEstimate = durationDays !== null && body.rental_duration === '24_hours'

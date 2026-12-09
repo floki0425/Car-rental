@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { isCarBooked } from '../src/lib/availability.js'
 import { PICKUP_CITY_GROUPS, getExpectedReturnDate, getPickupCity, getRentalEstimate } from '../src/lib/pricing.js'
-import { createInquiryReference, isValidDate } from '../server/booking.js'
+import { createInquiryReference, isValidDate, toReservations } from '../server/booking.js'
 import { isFilled } from '../src/lib/utils.js'
 
 const reservations = [
@@ -34,6 +34,17 @@ test('bracketed Sanity text counts as an unfilled placeholder', () => {
   assert.equal(isFilled('  '), false)
   assert.equal(isFilled(null), false)
   assert.equal(isFilled('₱5,000 [refundable]'), true)
+})
+
+test('Sanity booked dates become inclusive reservations for the asked range', () => {
+  const cars = [
+    { slug: 'xpander', bookedDates: [{ start: '2026-12-10', end: '2026-12-12' }, { start: '2026-12-20', end: '2026-12-21' }] },
+    { slug: 'sealion-6', bookedDates: null },
+    { slug: 'byd-emax', bookedDates: [{ start: '2026-12-01', end: null }] },
+  ]
+  assert.deepEqual(toReservations(cars, '2026-12-12', '2026-12-15'), [{ car_slug: 'xpander', pickup_date: '2026-12-10', return_date: '2026-12-12' }])
+  assert.equal(toReservations(cars, '2026-12-13', '2026-12-19').length, 0)
+  assert.equal(toReservations(cars, '2026-12-01').length, 2)
 })
 
 test('invalid calendar dates are rejected', () => {
