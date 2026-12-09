@@ -18,7 +18,6 @@ import {
 } from '../lib/pricing'
 import { getWhatsAppUrl } from '../lib/contact'
 import { getEstimatedRentalTotal } from '../lib/rentalPricing'
-import { trackLeadEvent } from '../lib/tracking'
 import { formatPHP, getTodayInManila, getTripDetailsFromNavigation } from '../lib/utils'
 
 const initialState = {
@@ -353,10 +352,6 @@ function BookingPage() {
       const data = await response.json()
       if (!response.ok || !data.ok) throw new Error(data.error || fallbackErrorMessage)
 
-      trackLeadEvent({
-        carName: car?.name,
-        value: estimatedTotal,
-      })
 
       // Router state survives a reload of the thank-you page, so the summary isn't lost on refresh.
       navigate('/thank-you', {

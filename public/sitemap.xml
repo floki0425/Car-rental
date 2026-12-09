@@ -1,10 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- TODO: Replace https://example.com with the production domain before launch. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://example.com/</loc>
+    <loc>https://hoppins.hoppinwithshawnscarrental.workers.dev/</loc>
   </url>
   <url>
-    <loc>https://example.com/cars</loc>
+    <loc>https://hoppins.hoppinwithshawnscarrental.workers.dev/cars</loc>
+  </url>
+  <url>
+    <loc>https://hoppins.hoppinwithshawnscarrental.workers.dev/services</loc>
+  </url>
+  <url>
+    <loc>https://hoppins.hoppinwithshawnscarrental.workers.dev/requirements</loc>
+  </url>
+  <url>
+    <loc>https://hoppins.hoppinwithshawnscarrental.workers.dev/about</loc>
+  </url>
+  <url>
+    <loc>https://hoppins.hoppinwithshawnscarrental.workers.dev/contact</loc>
+  </url>
+  <url>
+    <loc>https://hoppins.hoppinwithshawnscarrental.workers.dev/terms</loc>
+  </url>
+  <url>
+    <loc>https://hoppins.hoppinwithshawnscarrental.workers.dev/privacy</loc>
   </url>
 </urlset>

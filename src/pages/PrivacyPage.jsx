@@ -26,8 +26,8 @@ function PrivacyPage() {
       title: 'Services that handle your data',
       body: (
         <>
-          <p>Inquiries are sent to our team by email through Resend, an email delivery service. Confirmed rental dates are stored in our booking calendar, hosted by Supabase. If you contact us on WhatsApp, your messages are handled under WhatsApp’s own terms.</p>
-          <p>We may use Google Analytics and the Meta Pixel to understand how visitors use this website. These tools use cookies and similar technology. You can block them in your browser settings.</p>
+          <p>Inquiries are sent to our team by email through Resend, an email delivery service. This website is hosted on Cloudflare, and its content (such as car listings and booked dates) is managed in Sanity; no customer details are stored there. If you contact us on WhatsApp, your messages are handled under WhatsApp’s own terms.</p>
+          <p>This website does not use analytics or advertising trackers.</p>
         </>
       ),
     },
@@ -49,7 +49,7 @@ function PrivacyPage() {
     <LegalPage
       title="Privacy Policy"
       intro="This page explains what personal information Hoppin With Shawn’s Car Rental collects through this website, why we collect it, and how you can control it."
-      updated="December 7, 2026"
+      updated="December 10, 2026"
       sections={sections}
     />
   )

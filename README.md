@@ -44,7 +44,7 @@ The site is a Cloudflare Worker named `hoppins` (see `wrangler.jsonc`). It serve
 npm.cmd run deploy
 ```
 
-After adding a custom domain in the Cloudflare dashboard, add it to the Sanity project's CORS origins and replace `example.com` in `index.html`.
+After adding a custom domain in the Cloudflare dashboard, add it to the Sanity project's CORS origins and replace `https://hoppins.hoppinwithshawnscarrental.workers.dev` in `index.html`, `public/robots.txt`, and `public/sitemap.xml`.
 
 ## Checks
 

@@ -3,7 +3,6 @@ import Header from './components/Header'
 import Footer from './components/Footer'
 import WhatsAppButton from './components/WhatsAppButton'
 import ScrollToTop from './components/ScrollToTop'
-import TrackingProvider from './components/TrackingProvider'
 import { SiteContentProvider } from './lib/siteContent'
 
 import LandingPage from './pages/LandingPage'
@@ -24,7 +23,6 @@ function App() {
     <SiteContentProvider>
     <div className="min-h-screen bg-gray-50 text-gray-950">
       <ScrollToTop />
-      <TrackingProvider />
       <Header />
       <main>
         <Routes>
